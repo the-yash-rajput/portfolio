@@ -305,10 +305,70 @@ export const stack = {
 };
 
 export const openSource = {
-  eyebrow: "browser-use core team · 8 PRs",
+  eyebrow: "browser-use insider",
   title: "Open source",
-  lede: "Contributed to browser-use, the open-source browser-automation agent framework, and was invited onto the core team — where I led the generic multi-LLM model layer that let the project run across providers. The rest is algorithms and developer tooling, in public.",
+  lede: "Most of my open-source work starts in an issue tracker: a bug someone hit, a feature that was missing, a gap in the docs. I reproduce it, fix it upstream, and stay with the PR until it merges. My work on browser-use got me invited in as an insider.",
+  // ponytail: status is hand-kept; re-check with `gh pr view` when updating.
   prs: [
+    {
+      title: "Drain pending recycle cleanup when a session is killed",
+      repo: "unclecode/crawl4ai",
+      number: "2644",
+      url: "https://github.com/unclecode/crawl4ai/pull/2644",
+      status: "merged",
+      issues: [{number: "2643", url: "https://github.com/unclecode/crawl4ai/issues/2643"}]
+    },
+    {
+      title: "Close expired sessions before get_page() reuses them",
+      repo: "unclecode/crawl4ai",
+      number: "2662",
+      url: "https://github.com/unclecode/crawl4ai/pull/2662",
+      status: "merged",
+      issues: [{number: "2661", url: "https://github.com/unclecode/crawl4ai/issues/2661"}]
+    },
+    {
+      title: "Enforce tenant/database scope for collection access",
+      repo: "chroma-core/chroma",
+      number: "8055",
+      url: "https://github.com/chroma-core/chroma/pull/8055",
+      status: "open",
+      issues: [
+        {number: "7588", url: "https://github.com/chroma-core/chroma/issues/7588"},
+        {number: "7909", url: "https://github.com/chroma-core/chroma/issues/7909"},
+        {number: "7966", url: "https://github.com/chroma-core/chroma/issues/7966"}
+      ]
+    },
+    {
+      title: "Keep the prompt's interpolation type when push() gets none",
+      repo: "confident-ai/deepeval",
+      number: "4035",
+      url: "https://github.com/confident-ai/deepeval/pull/4035",
+      status: "open",
+      issues: [{number: "4034", url: "https://github.com/confident-ai/deepeval/issues/4034"}]
+    },
+    {
+      title: "mac-approve: report a slow sheet search as timeout, not accessibility-required",
+      repo: "browser-use/browser-harness",
+      number: "1106",
+      url: "https://github.com/browser-use/browser-harness/pull/1106",
+      status: "open",
+      issues: [{number: "1098", url: "https://github.com/browser-use/browser-harness/issues/1098#issuecomment-7479562545"}]
+    },
+    {
+      title: "Document NVIDIA NIM setup via ChatOpenAI(base_url=...)",
+      repo: "browser-use/browser-use",
+      number: "6640",
+      url: "https://github.com/browser-use/browser-use/pull/6640",
+      status: "open",
+      issues: [{number: "6607", url: "https://github.com/browser-use/browser-use/issues/6607#issuecomment-7479385603"}]
+    },
+    {
+      title: "Sign requests with Web Bot Auth so sites can verify the crawler",
+      repo: "unclecode/crawl4ai",
+      number: "2616",
+      url: "https://github.com/unclecode/crawl4ai/issues/2616",
+      status: "discussion"
+    },
     {
       title: "Enhance Easy Containers CLI functionality",
       repo: "arjavdongaonkar/easy-containers",
