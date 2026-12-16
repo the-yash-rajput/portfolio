@@ -1,0 +1,62 @@
+---
+/** One PR line in an open-source repo card. */
+interface Props {
+  pr: {title: string; url: string; number: string; status: string; issues?: {number: string; url: string}[]};
+}
+const {pr} = Astro.props;
+---
+
+<li class="pr">
+  <a class="pr__title" href={pr.url} target="_blank" rel="noreferrer">{pr.title}</a>
+  <span class="pr__meta mono">
+    <span class="dot" data-status={pr.status} title={pr.status}></span>
+    <span>#{pr.number}</span>
+    {pr.issues && <span>· fixes</span>}
+    {
+      pr.issues?.map(i => (
+        <a href={i.url} target="_blank" rel="noreferrer">
+          #{i.number}
+        </a>
+      ))
+    }
+  </span>
+</li>
+
+<style>
+  .pr {
+    display: grid;
+    gap: 2px;
+    align-content: start;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+  }
+  .pr__title {
+    font-weight: 600;
+    text-decoration: none;
+    line-height: 1.35;
+  }
+  .pr__title:hover {
+    color: var(--accent);
+  }
+  .pr__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    color: var(--ink-3);
+    font-size: 13px;
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    border: 1.5px solid var(--ink-3);
+  }
+  .dot[data-status="merged"] {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .dot[data-status="open"] {
+    border-color: var(--accent);
+  }
+</style>

@@ -323,7 +323,14 @@ export const openSource = {
   eyebrow: "browser-use insider",
   title: "Open source",
   lede: "Most of my open-source work starts in an issue tracker: a bug someone hit, a feature that was missing, a gap in the docs. I reproduce it, fix it upstream, and stay with the PR until it merges. My work on browser-use got me invited in as an insider.",
-  // ponytail: status is hand-kept; re-check with `gh pr view` when updating.
+  // Not shown: a whole repo ("owner/name") or one PR (its URL).
+  hide: [
+    "variantlabs-io/intern-bootcamp", // internship assignments, not open source
+    "https://github.com/unclecode/crawl4ai/pull/2641", // superseded by #2644
+    "https://github.com/unclecode/crawl4ai/issues/2642" // duplicate of #2643
+  ],
+  // Live status and new PRs come from GitHub at build (src/data/prs.js). Entries
+  // here set the wording, add linked issues, and are the fallback when offline.
   prs: [
     {
       title: "Drain pending recycle cleanup when a session is killed",
@@ -389,7 +396,7 @@ export const openSource = {
       repo: "arjavdongaonkar/easy-containers",
       number: "7",
       url: "https://github.com/arjavdongaonkar/easy-containers/pull/7",
-      status: "merged"
+      status: "open"
     },
     {
       title: "Add PiApproximation algorithm",

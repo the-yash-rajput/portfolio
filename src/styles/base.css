@@ -143,6 +143,12 @@ a:hover {
   max-width: 520px;
 }
 
+.head__note {
+  margin-top: 12px;
+  color: var(--ink-3);
+  font-size: 14px;
+}
+
 .head__kicker {
   color: var(--accent);
   font-weight: 600;
