@@ -163,81 +163,92 @@ export const impact = {
   ]
 };
 
+// A job is one org; a promotion is another entry in its roles, newest first.
 const jobs = [
   {
-    role: "Senior Software Engineer",
     org: "Turtlemint",
     logo: tmLogo,
-    period: "Apr 2025 — Present",
-    summary:
-      "Building the AI layer the rest of the company builds on — an agent platform and an in-house browser-automation framework, both running against production traffic.",
-    bullets: [
-      "Building Agent Crafter — a platform where product teams compose and deploy AI agents through a UI, powered by LangGraph with extensible adapters.",
-      "Led an in-house AI browser-automation framework, inspired by Browser Use and Anthropic's Computer Use: DOM-level interaction, context-aware navigation and real-time action tracing.",
-      "Designed its infrastructure for concurrent multi-tasking per user — a Java controller service, a Python agent service orchestrating the browser, and a front-end.",
-      "Own the production half: queue-backed workers, idempotent retries, token and latency budgets, prompt versioning, evals and traces you can read at 3am."
+    period: "Dec 2022 — Present",
+    roles: [
+      {
+        role: "Senior Software Engineer",
+        period: "Apr 2025 — Present",
+        summary:
+          "Building the AI layer the rest of the company builds on — an agent platform and an in-house browser-automation framework, both running against production traffic.",
+        bullets: [
+          "Building Agent Crafter — a platform where product teams compose and deploy AI agents through a UI, powered by LangGraph with extensible adapters.",
+          "Led an in-house AI browser-automation framework, inspired by Browser Use and Anthropic's Computer Use: DOM-level interaction, context-aware navigation and real-time action tracing.",
+          "Designed its infrastructure for concurrent multi-tasking per user — a Java controller service, a Python agent service orchestrating the browser, and a front-end.",
+          "Own the production half: queue-backed workers, idempotent retries, token and latency budgets, prompt versioning, evals and traces you can read at 3am."
+        ]
+      },
+      {
+        role: "Software Engineer",
+        period: "Jul 2023 — Mar 2025",
+        summary:
+          "Full-stack across backend, frontend and DevOps — 10+ services shipped, plus the staging, Kubernetes manifests and pipelines under them.",
+        bullets: [
+          "Led the RPA migration to Java + Playwright, cutting infra and UI Path licensing — ₹1 Cr+ saved a year.",
+          "Shipped Zendesk attachment redaction, cutting storage from 3TB to under 1TB and $28K+ annually.",
+          "Built the Recon Management Service for fast, accurate reconciliation across CSV/XLSX files and database adaptors.",
+          "Contributed to TM-contest, Auth Service, API Gateway rules and filters, Sales-CRM backend and payment integrations."
+        ]
+      },
+      {
+        role: "Tech Intern",
+        period: "Dec 2022 — Jul 2023",
+        summary:
+          "Internal platforms — onboarding, product management and integrations — converted to full-time off the back of it.",
+        bullets: [
+          "Designed and shipped Onboard-Upgrade: onboarding plus a training framework giving new joiners and managers real-time progress.",
+          "Implemented Google authentication in Auth Service for internal teams.",
+          "Built frontend and backend features across the product management and Integration platforms."
+        ]
+      }
     ]
   },
   {
-    role: "Software Engineer",
-    org: "Turtlemint",
-    logo: tmLogo,
-    period: "Jul 2023 — Mar 2025",
-    summary:
-      "Full-stack across backend, frontend and DevOps — 10+ services shipped, plus the staging, Kubernetes manifests and pipelines under them.",
-    bullets: [
-      "Led the RPA migration to Java + Playwright, cutting infra and UI Path licensing — ₹1 Cr+ saved a year.",
-      "Shipped Zendesk attachment redaction, cutting storage from 3TB to under 1TB and $28K+ annually.",
-      "Built the Recon Management Service for fast, accurate reconciliation across CSV/XLSX files and database adaptors.",
-      "Contributed to TM-contest, Auth Service, API Gateway rules and filters, Sales-CRM backend and payment integrations."
-    ]
-  },
-  {
-    role: "Tech Intern",
-    org: "Turtlemint",
-    logo: tmLogo,
-    period: "Dec 2022 — Jul 2023",
-    summary:
-      "Internal platforms — onboarding, product management and integrations — converted to full-time off the back of it.",
-    bullets: [
-      "Designed and shipped Onboard-Upgrade: onboarding plus a training framework giving new joiners and managers real-time progress.",
-      "Implemented Google authentication in Auth Service for internal teams.",
-      "Built frontend and backend features across the product management and Integration platforms."
-    ]
-  },
-  {
-    role: "Problem Curator",
     org: "iMocha",
     logo: null,
     period: "Oct 2021 — Jul 2023 · part-time",
-    summary:
-      "External contributor writing the algorithmic problems companies screen candidates with.",
-    bullets: [
-      "Created data-structure and algorithm problems end to end — statement, constraints, reference solution.",
-      "Generated test cases and tuned them so brute force fails and the intended complexity passes."
+    roles: [
+      {
+        role: "Problem Curator",
+        summary: "External contributor writing the algorithmic problems companies screen candidates with.",
+        bullets: [
+          "Created data-structure and algorithm problems end to end — statement, constraints, reference solution.",
+          "Generated test cases and tuned them so brute force fails and the intended complexity passes."
+        ]
+      }
     ]
   },
   {
-    role: "Chief Technical Secretary",
     org: "PICT CSI Student Branch",
     logo: pcsbLogo,
     period: "Jul 2021 — Mar 2023",
-    summary:
-      "Ran the technical arm of the student board — events, mentoring, and a team that had to ship on a deadline it didn't set.",
-    bullets: [
-      "Technical Head for A.Y. 2021-22; organised and moderated Reverse Coding and CodeStrike under Xenia.",
-      "Delivered DSA sessions for juniors, with PICT Algorithms Club and ACM Student Chapter.",
-      "Led a cross-functional technical team across multiple stakeholders and tight deadlines."
+    roles: [
+      {
+        role: "Chief Technical Secretary",
+        summary:
+          "Ran the technical arm of the student board — events, mentoring, and a team that had to ship on a deadline it didn't set.",
+        bullets: [
+          "Technical Head for A.Y. 2021-22; organised and moderated Reverse Coding and CodeStrike under Xenia.",
+          "Delivered DSA sessions for juniors, with PICT Algorithms Club and ACM Student Chapter.",
+          "Led a cross-functional technical team across multiple stakeholders and tight deadlines."
+        ]
+      }
     ]
   },
   {
-    role: "Technical Intern",
     org: "Kode IT Solutions",
     logo: null,
     period: "Aug 2021 — Sep 2021",
-    summary: "First engineering job — shipping React components into a live product.",
-    bullets: [
-      "Built new components and extended an existing product using ReactJS, TypeScript and REST APIs."
+    roles: [
+      {
+        role: "Technical Intern",
+        summary: "First engineering job — shipping React components into a live product.",
+        bullets: ["Built new components and extended an existing product using ReactJS, TypeScript and REST APIs."]
+      }
     ]
   }
 ];
