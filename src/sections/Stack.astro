@@ -1,0 +1,47 @@
+---
+import SectionHead from "../components/SectionHead.astro";
+import {stack} from "../data/profile.js";
+---
+
+<section class="section" id="stack" aria-labelledby="stack-title">
+  <div class="wrap">
+    <SectionHead id="stack" kicker={stack.eyebrow} title={stack.title} />
+    <div class="groups">
+      {
+        stack.groups.map(group => (
+          <div class="card reveal">
+            <h3 class="group__name">{group.name}</h3>
+            <ul class="group__items">
+              {group.items.map(item => (
+                <li class="chip">{item}</li>
+              ))}
+            </ul>
+          </div>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  .groups {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .group__name {
+    font: 600 15px/1.4 var(--font-body);
+    color: var(--accent);
+    margin-bottom: 16px;
+  }
+  .group__items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  @media (min-width: 800px) {
+    .groups {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>

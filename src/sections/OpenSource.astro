@@ -1,0 +1,98 @@
+---
+import SectionHead from "../components/SectionHead.astro";
+import {openSource} from "../data/profile.js";
+
+const RANK = {merged: 0, open: 1, discussion: 2, closed: 3};
+// Array.sort is stable, so data order is kept within each status.
+const prs = [...openSource.prs].sort((a, b) => RANK[a.status] - RANK[b.status]);
+---
+
+<section class="section" id="open-source" aria-labelledby="open-source-title">
+  <div class="wrap">
+    <SectionHead id="open-source" kicker={openSource.eyebrow} title={openSource.title} lede={openSource.lede} />
+    <ul class="prs card">
+      {
+        prs.map(pr => (
+          <li class="pr">
+            <span class="pr__status" data-status={pr.status}>
+              {pr.status}
+            </span>
+            <a class="pr__title" href={pr.url} target="_blank" rel="noreferrer">
+              {pr.title}
+            </a>
+            <span class="pr__repo mono">
+              {pr.repo} #{pr.number}
+            </span>
+            {pr.issues && (
+              <span class="pr__issues mono">
+                {pr.issues.length > 1 ? "fixes issues" : "fixes issue"}
+                {pr.issues.map(issue => (
+                  <a href={issue.url} target="_blank" rel="noreferrer">
+                    #{issue.number}
+                  </a>
+                ))}
+              </span>
+            )}
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<style>
+  .prs {
+    padding-block: 8px;
+  }
+  .pr {
+    display: grid;
+    grid-template-columns: 110px minmax(0, 1fr);
+    gap: 4px 20px;
+    padding: 16px 0;
+    border-top: 1px solid var(--line);
+  }
+  .pr:first-child {
+    border-top: 0;
+  }
+  .pr__status {
+    grid-row: span 3;
+    align-self: start;
+    justify-self: start;
+    padding: 3px 10px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--line);
+    color: var(--ink-3);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .pr__status[data-status="merged"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+  }
+  .pr__status[data-status="open"] {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .pr__title {
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .pr__repo,
+  .pr__issues {
+    color: var(--ink-3);
+  }
+  .pr__issues {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  @media (max-width: 600px) {
+    .pr {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .pr__status {
+      grid-row: auto;
+    }
+  }
+</style>

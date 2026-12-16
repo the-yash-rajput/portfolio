@@ -1,0 +1,96 @@
+---
+import {navItems, person} from "../data/profile.js";
+const links = navItems.filter(item => item.id !== "contact");
+---
+
+<header class="nav">
+  <div class="nav__inner">
+    <a class="nav__brand display" href="#top" aria-label={`${person.name}, back to top`}>
+      {person.name.split(" ")[0].toLowerCase()}<span>.</span>
+    </a>
+    <nav aria-label="Sections">
+      <ul class="nav__links">
+        {links.map(item => <li><a href={`#${item.id}`}>{item.label}</a></li>)}
+      </ul>
+    </nav>
+    <div class="nav__end">
+      <button class="nav__theme" type="button" aria-label="Switch light or dark" data-theme-toggle>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"></path>
+        </svg>
+      </button>
+      <a class="btn btn--solid nav__cta" href="#contact">Contact</a>
+    </div>
+  </div>
+</header>
+
+<script>
+  document.querySelector("[data-theme-toggle]")?.addEventListener("click", () => {
+    const w = window as any;
+    w.setTheme(w.__themes.pairs[document.documentElement.dataset.theme!]);
+  });
+</script>
+
+<style>
+  .nav {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav__inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    max-width: var(--wrap);
+    margin-inline: auto;
+    padding: 10px var(--gutter);
+  }
+  .nav__brand {
+    font-size: 24px;
+    text-decoration: none;
+  }
+  .nav__brand span {
+    color: var(--accent);
+  }
+  .nav__links {
+    display: none;
+    gap: clamp(20px, 3vw, 44px);
+    font-weight: 500;
+    font-size: 15px;
+  }
+  .nav__links a {
+    text-decoration: none;
+  }
+  .nav__end {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .nav__theme {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: var(--r-pill);
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .nav__theme:hover {
+    background: var(--surface-2);
+  }
+  .nav__cta {
+    min-height: 40px;
+    padding: 0 18px;
+    font-size: 15px;
+  }
+  @media (min-width: 1000px) {
+    .nav__links {
+      display: flex;
+    }
+  }
+</style>

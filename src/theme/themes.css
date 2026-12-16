@@ -1,0 +1,127 @@
+/*
+ * THEMES — the only place colours and fonts live.
+ *
+ * Every component reads these tokens and nothing else, so a theme is just one
+ * block below. To try a new one: copy a block, rename it, change the values,
+ * and add it to src/theme/config.js. Preview any theme with ?theme=<name>.
+ *
+ * Token map
+ *   --bg / --surface / --surface-2   page ground, cards, quieter cards
+ *   --ink / --ink-2 / --ink-3        text, secondary text, captions
+ *   --line                           hairlines and borders
+ *   --accent / --on-accent           the one strong colour, and text on it
+ *   --accent-soft                    accent text on dark grounds
+ *   --band / --on-band / --on-band-2 the dark band: announce bar, hero, cards
+ *   --hero-glow                      light pool behind the portrait
+ *   --dot                            particle colour (r, g, b)
+ *   --liquid-deep/-hot/-light        the shader's three colours (hex)
+ *   --font-display / -body / -mono
+ */
+
+/* ---------- Desk: warm paper, rust, the chosen direction (default) ---------- */
+:root,
+[data-theme="desk"] {
+  color-scheme: light;
+  --bg: #f6efe6;
+  --surface: #fbf7f1;
+  --surface-2: #efe8de;
+  --ink: #2a1f18;
+  --ink-2: #4a3b30;
+  --ink-3: #6b5a4c;
+  --line: #e6dccf;
+  --accent: #c2410c;
+  --on-accent: #fbf7f1;
+  --accent-soft: #f59e6b;
+  --band: #2a1f18;
+  --band-2: #1a120d;
+  --on-band: #f6efe6;
+  --on-band-2: #cdbfb0;
+  --hero-glow: #3a2a20;
+  --dot: 246, 239, 230;
+  --liquid-deep: #29190f;
+  --liquid-hot: #c2410c;
+  --liquid-light: #f5ebdb;
+  --live: #9fd3a8;
+  --font-display: "Archivo Black", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+/* ---------- Desk night: the same room with the lights off ---------- */
+[data-theme="desk-night"] {
+  color-scheme: dark;
+  --bg: #15100c;
+  --surface: #1f1813;
+  --surface-2: #261d17;
+  --ink: #f3ebe1;
+  --ink-2: #d6c9bb;
+  --ink-3: #a8998b;
+  --line: #33281f;
+  --accent: #f26a2e;
+  --on-accent: #15100c;
+  --accent-soft: #f59e6b;
+  --band: #0e0a08;
+  --band-2: #080504;
+  --on-band: #f6efe6;
+  --on-band-2: #b5a596;
+  --hero-glow: #2b1e16;
+  --dot: 246, 239, 230;
+  --liquid-deep: #120a06;
+  --liquid-hot: #f26a2e;
+  --liquid-light: #f5ebdb;
+  --live: #9fd3a8;
+}
+
+/* ---------- Ink: the reel — black, white, one heavy face ---------- */
+[data-theme="ink"] {
+  color-scheme: dark;
+  --bg: #050505;
+  --surface: #0f0f0e;
+  --surface-2: #161615;
+  --ink: #f2f2f0;
+  --ink-2: #c4c4c0;
+  --ink-3: #8a8a86;
+  --line: #262624;
+  --accent: #f2f2f0;
+  --on-accent: #050505;
+  --accent-soft: #f2f2f0;
+  --band: #000000;
+  --band-2: #000000;
+  --on-band: #f2f2f0;
+  --on-band-2: #8a8a86;
+  --hero-glow: #141414;
+  --dot: 242, 242, 240;
+  --liquid-deep: #050505;
+  --liquid-hot: #5a5a58;
+  --liquid-light: #f2f2f0;
+  --live: #f2f2f0;
+  --font-display: "Archivo Black", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+}
+
+/* ---------- Night: Glide's car-studio dark with a gold signal ---------- */
+[data-theme="night"] {
+  color-scheme: dark;
+  --bg: #08090b;
+  --surface: #101216;
+  --surface-2: #15181d;
+  --ink: #f4f6f8;
+  --ink-2: #c9d0d6;
+  --ink-3: #9aa4ad;
+  --line: #22262c;
+  --accent: #c19a5b;
+  --on-accent: #08090b;
+  --accent-soft: #e9cf9f;
+  --band: #050607;
+  --band-2: #000000;
+  --on-band: #f4f6f8;
+  --on-band-2: #9aa4ad;
+  --hero-glow: #1b1712;
+  --dot: 233, 207, 159;
+  --liquid-deep: #08090b;
+  --liquid-hot: #c19a5b;
+  --liquid-light: #f4f6f8;
+  --live: #e9cf9f;
+  --font-display: "Inter Tight", system-ui, sans-serif;
+  --font-body: "Inter Tight", system-ui, sans-serif;
+}

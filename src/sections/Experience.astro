@@ -1,0 +1,96 @@
+---
+import SectionHead from "../components/SectionHead.astro";
+import {experience} from "../data/profile.js";
+---
+
+<section class="section" id="experience" aria-labelledby="experience-title">
+  <div class="wrap">
+    <SectionHead id="experience" kicker={experience.eyebrow} title={experience.title} />
+    <ol class="jobs">
+      {
+        experience.jobs.map(job => (
+          <li class="card job reveal">
+            <div class="job__side">
+              <p class="job__period mono">{job.period}</p>
+              <p class="job__org">
+                {job.logo && <img src={job.logo.src} alt="" width="28" height="28" loading="lazy" />}
+                {job.org}
+              </p>
+            </div>
+            <div>
+              <h3 class="display job__role">{job.role}</h3>
+              <p class="job__summary">{job.summary}</p>
+              <ul class="job__bullets">
+                {job.bullets.map(b => (
+                  <li>{b}</li>
+                ))}
+              </ul>
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</section>
+
+<style>
+  .jobs {
+    display: grid;
+    gap: 16px;
+    padding: 0;
+    list-style: none;
+  }
+  .job {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px 40px;
+  }
+  .job__period {
+    color: var(--accent);
+  }
+  .job__org {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 6px;
+    font-weight: 600;
+  }
+  .job__org img {
+    border-radius: 6px;
+    object-fit: contain;
+    background: var(--on-band);
+  }
+  .job__role {
+    font-size: clamp(24px, 2.4vw, 30px);
+    line-height: 1.1;
+  }
+  .job__summary {
+    margin-top: 10px;
+    color: var(--ink-2);
+  }
+  .job__bullets {
+    display: grid;
+    gap: 8px;
+    margin-top: 16px;
+    color: var(--ink-3);
+    font-size: 16px;
+  }
+  .job__bullets li {
+    padding-left: 18px;
+    position: relative;
+  }
+  .job__bullets li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0.75em;
+    width: 8px;
+    height: 1.5px;
+    background: var(--accent);
+  }
+  @media (min-width: 900px) {
+    .job {
+      grid-template-columns: 260px minmax(0, 1fr);
+    }
+  }
+</style>

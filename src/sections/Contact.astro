@@ -1,0 +1,79 @@
+---
+import {contact, person, socials} from "../data/profile.js";
+---
+
+<section class="section" id="contact" aria-labelledby="contact-title">
+  <div class="wrap">
+    <div class="contact reveal">
+      <p class="head__kicker">{contact.eyebrow}</p>
+      <h2 class="display contact__title" id="contact-title">{contact.title}</h2>
+      <p class="contact__lede">{contact.lede}</p>
+      <div class="contact__actions">
+        <a class="btn btn--accent" href={`mailto:${person.email}`}>{person.email}</a>
+        <a class="btn" href={person.resumeDownload}>Download resume</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="wrap footer__inner">
+    <p>{person.name}, {person.location}</p>
+    <ul class="footer__links">
+      <li><a href={`tel:${person.phone}`}>{person.phone}</a></li>
+      {
+        socials
+          .filter(s => s.label !== "Email")
+          .map(s => (
+            <li>
+              <a href={s.url} target="_blank" rel="noreferrer">
+                {s.label}
+              </a>
+            </li>
+          ))
+      }
+    </ul>
+  </div>
+</footer>
+
+<style>
+  .contact__title {
+    font-size: clamp(48px, 8vw, 104px);
+    line-height: 0.98;
+    max-width: 14ch;
+  }
+  .contact__lede {
+    margin-top: 24px;
+    max-width: 560px;
+    color: var(--ink-3);
+    font-size: 19px;
+  }
+  .contact__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 36px;
+  }
+  .contact__actions .btn {
+    min-height: 56px;
+    padding: 0 28px;
+    font-size: 17px;
+  }
+  .footer {
+    border-top: 1px solid var(--line);
+    padding-block: 28px 40px;
+    color: var(--ink-3);
+    font-size: 15px;
+  }
+  .footer__inner {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px 28px;
+  }
+  .footer__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 28px;
+  }
+</style>

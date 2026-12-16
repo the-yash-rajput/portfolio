@@ -1,0 +1,87 @@
+---
+import SectionHead from "../components/SectionHead.astro";
+import Liquid from "../components/Liquid.astro";
+import {focus} from "../data/profile.js";
+const [lead, ...rest] = focus.cards;
+---
+
+<section class="section" id="focus" aria-labelledby="focus-title">
+  <div class="wrap">
+    <SectionHead id="focus" kicker={focus.eyebrow} title={focus.title} lede={focus.lede} />
+    <div class="bento">
+      <article class="card card--band bento__lead reveal">
+        <div class="bento__art"><Liquid /></div>
+        <h3 class="display bento__title">{lead.title}</h3>
+        <p class="bento__body">{lead.body}</p>
+        <ul class="bento__stack">{lead.stack.map(s => <li class="chip">{s}</li>)}</ul>
+      </article>
+      {
+        rest.map(card => (
+          <article class="card reveal">
+            <h3 class="display bento__title">{card.title}</h3>
+            <p class="bento__body">{card.body}</p>
+            <ul class="bento__stack">
+              {card.stack.map(s => (
+                <li class="chip">{s}</li>
+              ))}
+            </ul>
+          </article>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  .bento {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  .bento > .card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .bento__art {
+    position: relative;
+    min-height: 260px;
+    flex: 1;
+    margin-bottom: 16px;
+    border-radius: var(--r-md);
+    overflow: hidden;
+    background: var(--liquid-hot);
+  }
+  .bento__title {
+    font-size: clamp(26px, 2.6vw, 34px);
+    line-height: 1.1;
+  }
+  .bento__lead .bento__title {
+    font-size: clamp(32px, 3.4vw, 44px);
+  }
+  .bento__body {
+    color: var(--ink-3);
+  }
+  .bento__lead .bento__body {
+    color: var(--on-band-2);
+  }
+  .bento__stack {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 8px;
+  }
+  .bento__lead .chip {
+    background: color-mix(in srgb, var(--on-band) 12%, transparent);
+    color: var(--on-band);
+  }
+  @media (min-width: 900px) {
+    .bento {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .bento__lead {
+      grid-row: span 2;
+    }
+  }
+</style>

@@ -1,3 +1,7 @@
+import tmLogo from "../assets/images/tmlogo.png";
+import pcsbLogo from "../assets/images/pcsb.png";
+import pictLogo from "../assets/images/pictLogo.png";
+
 /**
  * Single source of truth for every word and number on the site.
  * Edit here — no copy lives inside components.
@@ -6,7 +10,7 @@
 export const person = {
   name: "Yash Rajput",
   monogram: "YR",
-  role: "AI / Backend Engineer",
+  role: "AI / Full Stack Engineer",
   location: "Pune, India",
   email: "yashrajputishu@gmail.com",
   phone: "+91-7374094640",
@@ -163,7 +167,7 @@ const jobs = [
   {
     role: "Senior Software Engineer",
     org: "Turtlemint",
-    logo: require("../assets/images/tmlogo.png"),
+    logo: tmLogo,
     period: "Apr 2025 — Present",
     summary:
       "Building the AI layer the rest of the company builds on — an agent platform and an in-house browser-automation framework, both running against production traffic.",
@@ -177,7 +181,7 @@ const jobs = [
   {
     role: "Software Engineer",
     org: "Turtlemint",
-    logo: require("../assets/images/tmlogo.png"),
+    logo: tmLogo,
     period: "Jul 2023 — Mar 2025",
     summary:
       "Full-stack across backend, frontend and DevOps — 10+ services shipped, plus the staging, Kubernetes manifests and pipelines under them.",
@@ -191,7 +195,7 @@ const jobs = [
   {
     role: "Tech Intern",
     org: "Turtlemint",
-    logo: require("../assets/images/tmlogo.png"),
+    logo: tmLogo,
     period: "Dec 2022 — Jul 2023",
     summary:
       "Internal platforms — onboarding, product management and integrations — converted to full-time off the back of it.",
@@ -216,7 +220,7 @@ const jobs = [
   {
     role: "Chief Technical Secretary",
     org: "PICT CSI Student Branch",
-    logo: require("../assets/images/pcsb.png"),
+    logo: pcsbLogo,
     period: "Jul 2021 — Mar 2023",
     summary:
       "Ran the technical arm of the student board — events, mentoring, and a team that had to ship on a deadline it didn't set.",
@@ -500,7 +504,7 @@ export const education = {
   schools: [
     {
       name: "SCTR's Pune Institute of Computer Technology",
-      logo: require("../assets/images/pictLogo.png"),
+      logo: pictLogo,
       degree: "B.E. Computer Science",
       period: "Aug 2019 — May 2023"
     }

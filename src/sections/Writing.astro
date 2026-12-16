@@ -1,0 +1,95 @@
+---
+import {readFile} from "node:fs/promises";
+import SectionHead from "../components/SectionHead.astro";
+import {writing} from "../data/profile.js";
+
+// fetch.js writes public/blogs.json before every build; read it at build time
+// so posts ship as HTML instead of a client fetch.
+let posts: {title: string; link: string; pubDate: string; description: string}[] = [];
+try {
+  const feed = JSON.parse(await readFile(new URL("../../public/blogs.json", import.meta.url), "utf8"));
+  posts = (feed.items || []).slice(0, 4);
+} catch {
+  // ponytail: feed missing (no MEDIUM_USERNAME) — the Medium link still covers it
+}
+
+const decode = (html: string) =>
+  html
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&#8217;|&rsquo;/g, "’")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&[a-z]+;/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+const monthYear = (iso: string) =>
+  new Date(iso.replace(" ", "T")).toLocaleDateString("en-GB", {month: "short", year: "numeric"});
+---
+
+<section class="section" id="writing" aria-labelledby="writing-title">
+  <div class="wrap">
+    <SectionHead id="writing" kicker={writing.eyebrow} title={writing.title}>
+      <a class="btn" href={writing.profileUrl} target="_blank" rel="noreferrer">All posts on Medium</a>
+    </SectionHead>
+    <p class="writing__lede">{writing.lede}</p>
+    <ul class="posts">
+      {
+        posts.map(post => (
+          <li class="card post reveal">
+            <p class="post__date mono">{monthYear(post.pubDate)}</p>
+            <h3 class="display post__title">
+              <a href={post.link} target="_blank" rel="noreferrer">
+                {decode(post.title)}
+              </a>
+            </h3>
+            <p class="post__excerpt">{decode(post.description).slice(0, 190)}…</p>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<style>
+  .writing__lede {
+    margin: -24px 0 32px;
+    color: var(--ink-3);
+  }
+  .posts {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .post {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .post__date {
+    color: var(--accent);
+  }
+  .post__title {
+    font-size: clamp(22px, 2vw, 26px);
+    line-height: 1.15;
+  }
+  .post__title a {
+    text-decoration: none;
+  }
+  /* the whole card is the link's hit area */
+  .post__title a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--r-lg);
+  }
+  .post__excerpt {
+    color: var(--ink-3);
+    font-size: 16px;
+  }
+  @media (min-width: 800px) {
+    .posts {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>

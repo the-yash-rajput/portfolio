@@ -1,0 +1,243 @@
+---
+/**
+ * The portrait as a field of dots that assemble on load, scatter around the
+ * pointer and morph to the next photo every few seconds.
+ * Sources: public/portrait*.jpg, each 900×1200, the person on black (bright
+ * pixels become dots; scripts used to prepare them strip all photo metadata).
+ * If none load, a stand-in silhouette is drawn instead.
+ */
+interface Props {
+  srcs?: string[];
+  label: string;
+  /** milliseconds each photo holds before morphing to the next */
+  every?: number;
+}
+const {srcs = ["/portrait.jpg"], label, every = 5000} = Astro.props;
+---
+
+<canvas
+  class="portrait"
+  width="900"
+  height="1200"
+  data-srcs={JSON.stringify(srcs)}
+  data-every={every}
+  role="img"
+  aria-label={label}></canvas>
+
+<script>
+  const W = 900,
+    H = 1200,
+    STEP = 4; // ponytail: 4px sampling ≈ 10–14k dots; raise to 5 if low-end phones struggle
+  const R = 110,
+    R2 = R * R,
+    BUCKETS = 4;
+
+  type Shape = {x: Float32Array; y: Float32Array; a: Float32Array};
+
+  const canvas = document.querySelector<HTMLCanvasElement>("canvas.portrait")!;
+  const ctx = canvas.getContext("2d")!;
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const every = Number(canvas.dataset.every) || 5000;
+
+  let n = 0;
+  let shapes: Shape[] = [];
+  let current = 0;
+  let home: Shape;
+  let x: Float32Array, y: Float32Array, vx: Float32Array, vy: Float32Array;
+  let dot = "";
+  const readDot = () => (dot = getComputedStyle(canvas).getPropertyValue("--dot").trim() || "255,255,255");
+
+  function standIn() {
+    const o = document.createElement("canvas");
+    o.width = W;
+    o.height = H;
+    const g = o.getContext("2d")!;
+    const lit = (cx: number, cy: number, r: number) => {
+      const gr = g.createRadialGradient(cx - r * 0.35, cy - r * 0.4, r * 0.1, cx, cy, r * 1.05);
+      gr.addColorStop(0, "#fff");
+      gr.addColorStop(0.55, "#9a9a9a");
+      gr.addColorStop(1, "#111");
+      return gr;
+    };
+    g.fillStyle = "#000";
+    g.fillRect(0, 0, W, H);
+    g.fillStyle = lit(W * 0.5, H * 0.95, W * 0.5);
+    g.beginPath();
+    g.ellipse(W * 0.5, H * 1.02, W * 0.46, H * 0.3, 0, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = lit(W * 0.5, H * 0.62, W * 0.12);
+    g.fillRect(W * 0.41, H * 0.5, W * 0.18, H * 0.25);
+    g.fillStyle = lit(W * 0.5, H * 0.4, W * 0.23);
+    g.beginPath();
+    g.ellipse(W * 0.5, H * 0.4, W * 0.2, H * 0.2, 0, 0, Math.PI * 2);
+    g.fill();
+    return o;
+  }
+
+  /** Bright pixels → dot positions with an alpha, as a flat [x, y, a, …] list. */
+  function sample(src: CanvasImageSource & {width: number; height: number}) {
+    const o = document.createElement("canvas");
+    o.width = W;
+    o.height = H;
+    const g = o.getContext("2d")!;
+    const s = Math.max(W / src.width, H / src.height);
+    g.drawImage(src, (W - src.width * s) / 2, (H - src.height * s) / 2, src.width * s, src.height * s);
+    const d = g.getImageData(0, 0, W, H).data;
+    const pts: number[] = [];
+    for (let py = 0; py < H; py += STEP)
+      for (let px = 0; px < W; px += STEP) {
+        const i = (py * W + px) * 4;
+        const b = (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) / 255;
+        // dissolve the bottom and side edges so the frame never shows as a hard line
+        const fade =
+          (py > H * 0.8 ? 1 - (py - H * 0.8) / (H * 0.2) : 1) * Math.min(1, Math.min(px, W - px) / (W * 0.14));
+        if (Math.random() < b * b * 1.4 * fade)
+          pts.push(px + (Math.random() - 0.5) * STEP, py + (Math.random() - 0.5) * STEP, 0.25 + b * 0.75);
+      }
+    return pts;
+  }
+
+  /** Every shape gets the same dot count; a shape with fewer points parks its spare dots, invisible, on its own points. */
+  function build(lists: number[][]) {
+    n = Math.max(...lists.map(l => l.length / 3));
+    shapes = lists.map(pts => {
+      const m = pts.length / 3;
+      const sh = {x: new Float32Array(n), y: new Float32Array(n), a: new Float32Array(n)};
+      for (let k = 0; k < n; k++) {
+        const j = k < m ? k : (Math.random() * m) | 0;
+        sh.x[k] = pts[j * 3];
+        sh.y[k] = pts[j * 3 + 1];
+        sh.a[k] = k < m ? pts[j * 3 + 2] : 0;
+      }
+      return sh;
+    });
+    current = 0;
+    home = shapes[0];
+    x = new Float32Array(n);
+    y = new Float32Array(n);
+    vx = new Float32Array(n);
+    vy = new Float32Array(n);
+    for (let k = 0; k < n; k++) {
+      const ang = Math.random() * Math.PI * 2,
+        r = 300 + Math.random() * 600; // start scattered, assemble in
+      x[k] = still ? home.x[k] : W / 2 + Math.cos(ang) * r;
+      y[k] = still ? home.y[k] : H / 2 + Math.sin(ang) * r;
+    }
+  }
+
+  function next() {
+    current = (current + 1) % shapes.length;
+    home = shapes[current];
+    // a soft outward puff so the change reads as a morph, not a crossfade
+    for (let k = 0; k < n; k++) {
+      vx[k] += (x[k] - W / 2) * 0.02 + (Math.random() - 0.5) * 6;
+      vy[k] += (y[k] - H / 2) * 0.02 + (Math.random() - 0.5) * 6;
+    }
+  }
+
+  let mx = -1e4,
+    my = -1e4;
+  canvas.addEventListener("pointermove", e => {
+    const r = canvas.getBoundingClientRect();
+    mx = ((e.clientX - r.left) * W) / r.width;
+    my = ((e.clientY - r.top) * H) / r.height;
+  });
+  canvas.addEventListener("pointerleave", () => (mx = my = -1e4));
+
+  function frame(t: number) {
+    ctx.clearRect(0, 0, W, H);
+    const buckets: number[][] = Array.from({length: BUCKETS}, () => []);
+    const hx = home.x,
+      hy = home.y,
+      a = home.a;
+    for (let k = 0; k < n; k++) {
+      const dx = x[k] - mx,
+        dy = y[k] - my,
+        d2 = dx * dx + dy * dy;
+      if (d2 < R2) {
+        const f = ((1 - d2 / R2) * 6) / Math.sqrt(d2 + 1);
+        vx[k] += dx * f;
+        vy[k] += dy * f;
+      }
+      vx[k] += (hx[k] - x[k]) * 0.045 + Math.sin(t * 0.0012 + k) * 0.03;
+      vy[k] += (hy[k] - y[k]) * 0.045 + Math.cos(t * 0.0011 + k * 1.7) * 0.03;
+      vx[k] *= 0.86;
+      vy[k] *= 0.86;
+      x[k] += vx[k];
+      y[k] += vy[k];
+      if (a[k] > 0) buckets[Math.min(BUCKETS - 1, (a[k] * BUCKETS) | 0)].push(k);
+    }
+    for (let b = 0; b < BUCKETS; b++) {
+      ctx.fillStyle = `rgba(${dot},${(b + 1) / BUCKETS})`;
+      for (const k of buckets[b]) ctx.fillRect(x[k], y[k], 1.8, 1.8);
+    }
+  }
+
+  let raf = 0,
+    on = false,
+    held = 0,
+    last = 0;
+  const loop = (t: number) => {
+    // the hold clock only runs while visible, so it never switches off screen
+    if (last) held += t - last;
+    last = t;
+    if (shapes.length > 1 && held > every) {
+      held = 0;
+      next();
+    }
+    frame(t);
+    if (on && !still) raf = requestAnimationFrame(loop);
+  };
+  new IntersectionObserver(([e]) => {
+    on = e.isIntersecting;
+    cancelAnimationFrame(raf);
+    last = 0;
+    if (on && n) raf = requestAnimationFrame(loop);
+  }).observe(canvas);
+
+  readDot();
+  window.addEventListener("themechange", () => {
+    readDot();
+    if (still && n) frame(0);
+  });
+
+  const start = (lists: number[][]) => {
+    build(lists);
+    if (still) frame(0);
+    else if (on) raf = requestAnimationFrame(loop);
+  };
+
+  const load = (src: string) =>
+    new Promise<HTMLImageElement | null>(done => {
+      const img = new Image();
+      img.onload = () => done(img);
+      img.onerror = () => done(null);
+      img.src = src;
+    });
+
+  Promise.all((JSON.parse(canvas.dataset.srcs!) as string[]).map(load)).then(imgs => {
+    const ok = imgs.filter((i): i is HTMLImageElement => i !== null);
+    start(ok.length ? ok.map(sample) : [sample(standIn())]);
+  });
+
+  // Dev only: drop any photo on the page to preview it as the portrait.
+  if (import.meta.env.DEV) {
+    addEventListener("dragover", e => e.preventDefault());
+    addEventListener("drop", e => {
+      e.preventDefault();
+      const file = e.dataTransfer?.files[0];
+      if (!file?.type.startsWith("image/")) return;
+      load(URL.createObjectURL(file)).then(img => img && start([sample(img)]));
+    });
+  }
+</script>
+
+<style>
+  .portrait {
+    width: auto;
+    height: 100%;
+    aspect-ratio: 3 / 4;
+    cursor: crosshair;
+    touch-action: pan-y;
+  }
+</style>

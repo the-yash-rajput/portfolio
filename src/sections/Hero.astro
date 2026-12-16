@@ -1,0 +1,119 @@
+---
+import ParticlePortrait from "../components/ParticlePortrait.astro";
+import {agentGraph, hero, person} from "../data/profile.js";
+---
+
+<section class="hero" id="top">
+  <div class="hero__inner wrap">
+    <div class="hero__card">
+      <p class="hero__eyebrow">{hero.eyebrow}</p>
+      <h1 class="hero__title display">
+        {hero.headline.map(line => <span>{line}</span>)}
+      </h1>
+      <p class="hero__lede">{hero.lede}</p>
+      <div class="hero__actions">
+        <a class="btn btn--solid" href={person.resume} target="_blank" rel="noreferrer">Resume</a>
+        <a class="btn" href="#contact">Get in touch</a>
+      </div>
+      <p class="hero__now">
+        <span class="hero__tag">Building now</span>
+        <b>{agentGraph.product}</b>
+      </p>
+    </div>
+    <div class="hero__art">
+      <ParticlePortrait label={`Portrait of ${person.name}, drawn in particles`} />
+    </div>
+  </div>
+</section>
+
+<style>
+  .hero {
+    position: relative;
+    background:
+      radial-gradient(70% 90% at 72% 60%, var(--hero-glow), transparent 70%),
+      var(--band-2);
+    color: var(--on-band);
+    overflow: hidden;
+  }
+  .hero__inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+    min-height: min(820px, calc(100svh - 65px));
+    padding-block: 56px 0;
+  }
+  .hero__card {
+    position: relative;
+    z-index: 2;
+    max-width: 580px;
+    padding: clamp(28px, 4vw, 44px);
+    border-radius: var(--r-md);
+    background: var(--surface-2);
+    color: var(--ink);
+  }
+  .hero__eyebrow {
+    color: var(--ink-3);
+    font-weight: 600;
+    font-size: 15px;
+    margin-bottom: 18px;
+  }
+  .hero__title {
+    font-size: clamp(42px, 5.4vw, 68px);
+  }
+  .hero__title span {
+    display: block;
+  }
+  .hero__lede {
+    margin-top: 20px;
+    color: var(--ink-2);
+    font-size: 17px;
+  }
+  .hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 26px;
+  }
+  .hero__now {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 26px;
+    padding-top: 20px;
+    border-top: 1px dashed var(--ink-3);
+    color: var(--ink-2);
+    font-size: 15px;
+  }
+  .hero__now b {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .hero__tag {
+    flex: none;
+    padding: 4px 12px;
+    border: 1px solid var(--accent);
+    border-radius: var(--r-pill);
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .hero__art {
+    height: 62vw;
+    max-height: 560px;
+    display: flex;
+    justify-content: center;
+    margin-top: 24px;
+  }
+  @media (min-width: 900px) {
+    .hero__inner {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      padding-block: 0;
+    }
+    .hero__art {
+      align-self: end;
+      height: min(820px, calc(100svh - 65px));
+      max-height: none;
+      margin-top: 0;
+    }
+  }
+</style>

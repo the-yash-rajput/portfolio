@@ -1,37 +1,19 @@
 {
-  "homepage": "https://yashrajput.in",
   "name": "yash-rajput-portfolio",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": true,
   "dependencies": {
-    "lenis": "^1.3.26",
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0",
-    "react-scripts": "^5.0.1"
+    "astro": "^7.5.2"
   },
   "scripts": {
+    "dev": "node fetch.js && astro dev",
+    "start": "node fetch.js && astro dev",
+    "build": "node fetch.js && astro build",
+    "preview": "astro preview",
     "predeploy": "npm run build",
-    "start": "node fetch.js && react-scripts start",
-    "build": "node fetch.js && react-scripts build",
-    "deploy": "gh-pages -b master -d build",
-    "format": "prettier --write \"./src/**/*.{js,jsx,css}\"",
-    "check-format": "prettier -c \"./src/**/*.{js,jsx,css}\""
-  },
-  "eslintConfig": {
-    "extends": "react-app"
-  },
-  "browserslist": {
-    "production": [
-      ">0.3%",
-      "not ie 11",
-      "not dead",
-      "not op_mini all"
-    ],
-    "development": [
-      "last 1 chrome version",
-      "last 1 firefox version",
-      "last 1 safari version"
-    ]
+    "deploy": "gh-pages -b master -d dist",
+    "format": "prettier --write \"./src/**/*.{js,css}\"",
+    "check-format": "prettier -c \"./src/**/*.{js,css}\""
   },
   "devDependencies": {
     "dotenv": "^8.2.0",

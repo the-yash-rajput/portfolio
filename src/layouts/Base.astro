@@ -1,0 +1,66 @@
+---
+import "../theme/themes.css";
+import "../styles/base.css";
+import {DEFAULT_THEME, themes} from "../theme/config.js";
+
+const title = "Yash Rajput — AI & Backend Engineer";
+const description =
+  "Yash Rajput builds LLM agent systems, retrieval pipelines and the distributed backends underneath them. Senior engineer at Turtlemint, 4× ACM-ICPC regionalist.";
+const social =
+  "Agent orchestration, document and vision extraction, retrieval, and the distributed systems that keep them up.";
+const fonts = Object.fromEntries(Object.entries(themes).map(([k, t]) => [k, t.fonts]));
+const pairs = Object.fromEntries(Object.entries(themes).map(([k, t]) => [k, t.pair]));
+---
+
+<!doctype html>
+<html lang="en" data-theme={DEFAULT_THEME}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://yashrajput.in/" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={social} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={social} />
+
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+    <link rel="shortcut icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.json" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link id="theme-fonts" rel="stylesheet" href={themes[DEFAULT_THEME].fonts} />
+
+    <!-- Theme before first paint: ?theme= wins, then the saved choice, then the default. -->
+    <script is:inline define:vars={{fonts, pairs, DEFAULT_THEME}}>
+      const root = document.documentElement;
+      const link = document.getElementById("theme-fonts");
+      window.__themes = {fonts, pairs};
+      window.setTheme = (name, save = true) => {
+        if (!fonts[name]) return;
+        root.dataset.theme = name;
+        if (link.getAttribute("href") !== fonts[name]) link.href = fonts[name];
+        if (save) localStorage.setItem("theme", name);
+        window.dispatchEvent(new CustomEvent("themechange", {detail: name}));
+      };
+      const fromUrl = new URLSearchParams(location.search).get("theme");
+      let saved = null;
+      try {
+        saved = localStorage.getItem("theme");
+      } catch {}
+      const pick = [fromUrl, saved].find(name => fonts[name]) || DEFAULT_THEME;
+      window.setTheme(pick, pick === fromUrl);
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <slot />
+  </body>
+</html>

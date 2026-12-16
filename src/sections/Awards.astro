@@ -1,0 +1,117 @@
+---
+import SectionHead from "../components/SectionHead.astro";
+import {achievements, education} from "../data/profile.js";
+---
+
+<section class="section" id="awards" aria-labelledby="awards-title">
+  <div class="wrap">
+    <SectionHead id="awards" kicker={achievements.eyebrow} title={achievements.title} />
+    <ul class="awards">
+      {
+        achievements.cards.map(card => (
+          <li class="card award reveal">
+            <p class="award__datum display">{card.datum}</p>
+            <p class="award__unit">{card.unit}</p>
+            <h3 class="award__title">{card.title}</h3>
+            <p class="award__body">{card.body}</p>
+            {card.link && (
+              <a class="award__link" href={card.link.url} target="_blank" rel="noreferrer">
+                {card.link.label}
+              </a>
+            )}
+          </li>
+        ))
+      }
+    </ul>
+
+    <div class="card card--band edu reveal">
+      <p class="edu__label mono">{education.eyebrow}</p>
+      {
+        education.schools.map(school => (
+          <div class="edu__row">
+            <img src={school.logo.src} alt="" width="48" height="48" loading="lazy" />
+            <div>
+              <p class="edu__name">{school.name}</p>
+              <p class="edu__degree">
+                {school.degree}, {school.period}
+              </p>
+            </div>
+          </div>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  .awards {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .award {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .award__datum {
+    font-size: clamp(44px, 4.4vw, 56px);
+    line-height: 1;
+    color: var(--accent);
+  }
+  .award__unit {
+    color: var(--ink-3);
+    font-size: 15px;
+  }
+  .award__title {
+    margin-top: 12px;
+    font-size: 19px;
+    font-weight: 600;
+  }
+  .award__body {
+    color: var(--ink-3);
+    font-size: 16px;
+  }
+  .award__link {
+    margin-top: auto;
+    padding-top: 12px;
+    font-weight: 600;
+    font-size: 15px;
+  }
+  .edu {
+    margin-top: 16px;
+    display: grid;
+    gap: 16px;
+  }
+  .edu__label {
+    color: var(--on-band-2);
+  }
+  .edu__row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .edu__row img {
+    border-radius: 10px;
+    background: var(--on-band);
+    object-fit: contain;
+    padding: 4px;
+  }
+  .edu__name {
+    font-weight: 600;
+    font-size: 19px;
+  }
+  .edu__degree {
+    color: var(--on-band-2);
+  }
+  @media (min-width: 700px) {
+    .awards {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1100px) {
+    .awards {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+</style>
