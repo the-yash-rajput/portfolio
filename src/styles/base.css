@@ -9,6 +9,7 @@
   --r-pill: 999px;
   --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
   --section-y: clamp(88px, 11vw, 140px);
+  --nav-h: 65px; /* sticky nav: 44px button + 2×10px padding + 1px border */
 }
 
 *,
@@ -24,7 +25,7 @@ body {
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: 80px;
+  scroll-padding-top: var(--nav-h);
   -webkit-text-size-adjust: 100%;
 }
 
@@ -103,6 +104,8 @@ a:hover {
 
 .section {
   padding-block: var(--section-y) 0;
+  /* on a nav jump, skip the section's top padding: the heading lands 40px under the nav */
+  scroll-margin-top: calc(40px - var(--section-y));
 }
 
 .section:last-of-type {
