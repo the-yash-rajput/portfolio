@@ -246,7 +246,7 @@ export const experience = {
   // ponytail: derived so it can't go stale; bump the date if the first job changes
   eyebrow: `${Math.floor(
     (Date.now() - Date.parse("2022-12-01")) / 3.15576e10
-  )}+ yrs · ${new Set(jobs.map(j => j.org)).size} orgs`,
+  )}+ yrs · Learned by building, not watching`,
   title: "Where I've worked",
   jobs
 };
