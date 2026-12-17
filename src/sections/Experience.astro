@@ -88,7 +88,6 @@ import {experience} from "../data/profile.js";
   }
   .road__fill {
     color: var(--accent);
-    transform-origin: top;
   }
   .road__car {
     display: none;
@@ -255,9 +254,13 @@ import {experience} from "../data/profile.js";
         animation-timeline: --drive;
         animation-range: cover 50vh cover calc(100% - 50vh);
       }
+      /* reveal, don't stretch: scaling would squash the dashes into dots */
       @keyframes fill {
         from {
-          transform: scaleY(0);
+          clip-path: inset(0 0 100% 0);
+        }
+        to {
+          clip-path: inset(0);
         }
       }
       @keyframes drive {
