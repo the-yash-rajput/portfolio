@@ -25,7 +25,7 @@ import {experience} from "../data/profile.js";
                   </p>
                   {job.roles.length > 1 && (
                     <ol class="ladder mono" aria-label="Promotions">
-                      {[...job.roles].reverse().map(r => (
+                      {job.roles.map(r => (
                         <li>{r.role}</li>
                       ))}
                     </ol>
@@ -144,7 +144,7 @@ import {experience} from "../data/profile.js";
     background: var(--on-band);
   }
 
-  /* promotion ladder: intern → senior, the newest step lit */
+  /* promotion ladder: newest role on top, lit */
   .ladder {
     display: grid;
     gap: 10px;
@@ -168,11 +168,11 @@ import {experience} from "../data/profile.js";
     border-radius: 50%;
     background: var(--line);
   }
-  .ladder li:last-child {
+  .ladder li:first-child {
     color: var(--accent);
     font-weight: 600;
   }
-  .ladder li:last-child::before {
+  .ladder li:first-child::before {
     background: var(--accent);
   }
 
@@ -231,7 +231,11 @@ import {experience} from "../data/profile.js";
       }
       /* progress = how far the viewport's middle line has travelled down the route */
       .road__fill {
-        animation: fill linear both;
+        /* longhands, not the `animation` shorthand: the production minifier folds a
+           following animation-timeline into the shorthand, which browsers then reject */
+        animation-name: fill;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
         animation-timeline: --drive;
         animation-range: cover 50vh cover calc(100% - 50vh);
       }
@@ -250,7 +254,9 @@ import {experience} from "../data/profile.js";
           0 0 18px 6px color-mix(in srgb, var(--accent) 55%, transparent),
           0 -40px 30px -14px color-mix(in srgb, var(--accent) 35%, transparent);
         z-index: 2;
-        animation: drive linear both;
+        animation-name: drive;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
         animation-timeline: --drive;
         animation-range: cover 50vh cover calc(100% - 50vh);
       }
@@ -277,7 +283,9 @@ import {experience} from "../data/profile.js";
         view-timeline: --stop block;
       }
       .stop::before {
-        animation: arrive linear both;
+        animation-name: arrive;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
         animation-timeline: --stop;
         animation-range: cover calc(50vh - 60px) cover 50vh;
       }
@@ -308,7 +316,9 @@ import {experience} from "../data/profile.js";
 
       /* the ladder climbs rung by rung as its card arrives */
       .ladder li {
-        animation: rung linear both;
+        animation-name: rung;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
         animation-timeline: --stop;
       }
       .ladder li:nth-child(1) {

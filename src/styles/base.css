@@ -249,7 +249,11 @@ a:hover {
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
     .reveal {
-      animation: reveal linear both;
+      /* longhands, not the `animation` shorthand: the production minifier folds a
+         following animation-timeline into the shorthand, which browsers then reject */
+      animation-name: reveal;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
       animation-timeline: view();
       animation-range: entry 0% entry 40%;
     }
