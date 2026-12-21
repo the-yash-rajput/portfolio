@@ -546,6 +546,18 @@ export const contact = {
   lede: "Hiring for an AI engineering team, or want to argue about agent architecture? Either works."
 };
 
+/** Floating button (src/components/ResumeChat.astro). `prompt` gets the live /llms.txt URL. */
+export const resumeChat = {
+  label: "Chat with my resume",
+  hint: "Opens a new chat that already knows where to find my profile.",
+  assistants: [
+    {name: "ChatGPT", url: "https://chatgpt.com/?hints=search&q="},
+    {name: "Claude", url: "https://claude.ai/new?q="}
+  ],
+  prompt: url =>
+    `Read ${url}, the profile of ${person.name} (${person.role}). Give me a short summary, then answer my questions about their work using only what is there. Link sources where you can, and say so if something isn't covered.`
+};
+
 /** Nav — id must match a rendered <Section id>. */
 export const navItems = [
   {id: "focus", label: "Work"},

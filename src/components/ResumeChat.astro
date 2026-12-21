@@ -1,0 +1,100 @@
+---
+/**
+ * Floating "Chat with my resume" button. Picks an assistant and opens it with a
+ * prompt that points at /llms.txt. Native popover, so Esc and outside clicks close it.
+ */
+import {resumeChat as copy} from "../data/profile.js";
+const q = encodeURIComponent(copy.prompt(new URL("/llms.txt", Astro.site).href));
+---
+
+<aside class="chat" aria-label={copy.label}>
+  <button type="button" class="chat__btn" popovertarget="resume-chat">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+    </svg>
+    {copy.label}
+  </button>
+  <div class="chat__menu" id="resume-chat" popover>
+    <p>{copy.hint}</p>
+    {
+      copy.assistants.map(a => (
+        <a href={a.url + q} target="_blank" rel="noreferrer">
+          {a.name}
+          <span aria-hidden="true">↗</span>
+        </a>
+      ))
+    }
+  </div>
+</aside>
+
+<style>
+  .chat__btn {
+    position: fixed;
+    right: var(--gutter);
+    bottom: 20px;
+    z-index: 20;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 0 20px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-pill);
+    background: var(--surface);
+    color: var(--ink);
+    font: 600 15px/1 var(--font-body);
+    box-shadow: 0 6px 20px rgb(0 0 0 / 0.16);
+    cursor: pointer;
+    transition: background-color 0.2s var(--ease), color 0.2s var(--ease), transform 0.2s var(--ease);
+  }
+  .chat__btn svg {
+    color: var(--accent);
+  }
+  .chat__btn:hover {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .chat__btn:hover svg {
+    color: inherit;
+  }
+  .chat__btn:active {
+    transform: scale(0.97);
+  }
+  .chat__menu {
+    position: fixed;
+    inset: auto var(--gutter) 80px auto;
+    width: min(280px, calc(100vw - 2 * var(--gutter)));
+    margin: 0;
+    padding: 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.2);
+  }
+  .chat__menu p {
+    padding: 6px 12px 10px;
+    color: var(--ink-3);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .chat__menu a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 16px;
+    text-decoration: none;
+  }
+  .chat__menu a:hover {
+    background: var(--surface-2);
+  }
+  @media print {
+    .chat {
+      display: none;
+    }
+  }
+</style>
