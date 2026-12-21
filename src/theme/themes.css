@@ -14,7 +14,6 @@
  *   --band / --on-band / --on-band-2 the dark band: announce bar, hero, cards
  *   --hero-glow                      light pool behind the portrait
  *   --dot                            particle colour (r, g, b)
- *   --liquid-deep/-hot/-light        the shader's three colours (hex)
  *   --font-display / -body / -mono
  */
 
@@ -38,9 +37,6 @@
   --on-band-2: #cdbfb0;
   --hero-glow: #3a2a20;
   --dot: 246, 239, 230;
-  --liquid-deep: #29190f;
-  --liquid-hot: #c2410c;
-  --liquid-light: #f5ebdb;
   --live: #9fd3a8;
   --font-display: "Archivo Black", system-ui, sans-serif;
   --font-body: "Inter", system-ui, sans-serif;
@@ -66,9 +62,6 @@
   --on-band-2: #b5a596;
   --hero-glow: #2b1e16;
   --dot: 246, 239, 230;
-  --liquid-deep: #120a06;
-  --liquid-hot: #f26a2e;
-  --liquid-light: #f5ebdb;
   --live: #9fd3a8;
 }
 
@@ -91,9 +84,6 @@
   --on-band-2: #8a8a86;
   --hero-glow: #141414;
   --dot: 242, 242, 240;
-  --liquid-deep: #050505;
-  --liquid-hot: #5a5a58;
-  --liquid-light: #f2f2f0;
   --live: #f2f2f0;
   --font-display: "Archivo Black", system-ui, sans-serif;
   --font-body: "Inter", system-ui, sans-serif;
@@ -118,9 +108,6 @@
   --on-band-2: #9aa4ad;
   --hero-glow: #1b1712;
   --dot: 233, 207, 159;
-  --liquid-deep: #08090b;
-  --liquid-hot: #c19a5b;
-  --liquid-light: #f4f6f8;
   --live: #e9cf9f;
   --font-display: "Inter Tight", system-ui, sans-serif;
   --font-body: "Inter Tight", system-ui, sans-serif;

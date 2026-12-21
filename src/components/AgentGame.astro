@@ -1,0 +1,228 @@
+---
+/**
+ * A small agent learning a maze (logic in agent-game.js). Visitors flip walls and
+ * it works out the new route. Moves only while visible, starts paused under
+ * reduced motion.
+ */
+import {agentGame as copy} from "../data/profile.js";
+import {COLS, GOAL, createGame} from "./agent-game.js";
+const {walls} = createGame();
+---
+
+<div
+  class="game"
+  data-blocked={copy.blocked}
+  data-added={copy.added}
+  data-removed={copy.removed}
+  data-learning={copy.learning}
+  data-solved={copy.solved}
+>
+  <div class="game__board" role="group" aria-label={copy.aria} style={`--cols:${COLS}`}>
+    {
+      walls.map((wall, i) => (
+        <button
+          type="button"
+          class:list={["cell", {goal: i === GOAL}]}
+          aria-pressed={String(wall)}
+          aria-label={`${i === GOAL ? "Goal" : "Wall"}, row ${Math.floor(i / COLS) + 1}, column ${(i % COLS) + 1}`}
+          tabindex={i ? -1 : 0}
+        />
+      ))
+    }
+    <span class="agent" aria-hidden="true"><i></i></span>
+  </div>
+  <div class="game__bar">
+    <p class="game__stats mono">
+      run <span data-run>1</span> · steps <span data-steps>0</span> · <span data-state>{copy.learning}</span>
+    </p>
+    <button type="button" class="game__btn" data-play>Pause</button>
+    <button type="button" class="game__btn" data-reset>Reset</button>
+  </div>
+  <p class="game__hint" role="status">{copy.hint}</p>
+</div>
+
+<script>
+  import {COLS, createGame} from "./agent-game.js";
+
+  document.querySelectorAll<HTMLElement>(".game").forEach(root => {
+    const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const cells = [...root.querySelectorAll<HTMLButtonElement>(".cell")];
+    const agent = $(".agent");
+    const hint = $(".game__hint");
+    const play = $("[data-play]");
+    const intro = hint.textContent;
+    let game = createGame();
+    let playing = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let visible = false;
+    let timer = 0;
+
+    const paint = () => {
+      cells.forEach((c, i) => {
+        c.setAttribute("aria-pressed", String(game.walls[i]));
+        // heat = how close it believes the goal is, only where it has been
+        const seen = game.memory[i].some(n => n !== undefined);
+        c.style.setProperty("--heat", seen ? `${Math.round(game.value[i] ** 2 * 85)}%` : "0%");
+      });
+      agent.style.transform = `translate(${(game.at % COLS) * 100}%, ${Math.floor(game.at / COLS) * 100}%)`;
+      $("[data-run]").textContent = String(game.run);
+      $("[data-steps]").textContent = String(game.steps);
+      $("[data-state]").textContent = game.solved ? root.dataset.solved! : root.dataset.learning!;
+    };
+    const sync = () => {
+      clearInterval(timer);
+      if (playing && visible)
+        timer = window.setInterval(() => {
+          game.step();
+          paint();
+        }, 130);
+      play.textContent = playing ? "Pause" : "Play";
+    };
+
+    cells.forEach((c, i) =>
+      c.addEventListener("click", () => {
+        const ok = game.toggle(i);
+        hint.textContent = ok ? (game.walls[i] ? root.dataset.added! : root.dataset.removed!) : root.dataset.blocked!;
+        paint();
+      })
+    );
+    // one tab stop for the board, arrows move inside it
+    $(".game__board").addEventListener("keydown", e => {
+      const i = cells.indexOf(e.target as HTMLButtonElement);
+      const x = i % COLS;
+      const to = {
+        ArrowUp: i - COLS,
+        ArrowDown: i + COLS,
+        ArrowLeft: x ? i - 1 : -1,
+        ArrowRight: x < COLS - 1 ? i + 1 : -1
+      }[e.key];
+      if (to === undefined) return;
+      e.preventDefault();
+      cells[to]?.focus();
+    });
+    $(".game__board").addEventListener("focusin", e => cells.forEach(c => (c.tabIndex = c === e.target ? 0 : -1)));
+    play.addEventListener("click", () => {
+      playing = !playing;
+      sync();
+    });
+    $("[data-reset]").addEventListener("click", () => {
+      game = createGame();
+      hint.textContent = intro;
+      paint();
+    });
+    new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting;
+      sync();
+    }).observe(root);
+    paint();
+    sync();
+  });
+</script>
+
+<style>
+  .game__board {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  }
+  .cell {
+    aspect-ratio: 1;
+    padding: 0;
+    /* the clear border is the gap, so taps never fall between cells */
+    border: 2px solid transparent;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--accent) var(--heat, 0%), color-mix(in srgb, var(--on-band) 7%, var(--band)))
+      padding-box;
+    cursor: pointer;
+    transition: background-color 0.25s var(--ease);
+  }
+  .cell[aria-pressed="true"] {
+    background-color: color-mix(in srgb, var(--on-band) 82%, var(--band));
+  }
+  .cell:focus-visible {
+    outline-color: var(--on-band);
+    outline-offset: -1px;
+    z-index: 2;
+  }
+  @media (hover: hover) {
+    .cell:not(.goal):hover {
+      box-shadow: inset 0 0 0 2px var(--accent-soft);
+    }
+  }
+  .goal {
+    display: grid;
+    place-items: center;
+    cursor: default;
+  }
+  .goal::before {
+    content: "";
+    width: 42%;
+    aspect-ratio: 1;
+    border-radius: 3px;
+    background: var(--on-band);
+    transform: rotate(45deg);
+  }
+  .agent {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: calc(100% / var(--cols));
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+    transition: transform 0.12s linear;
+    z-index: 1;
+  }
+  .agent i {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12%;
+    width: 64%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--on-band);
+    box-shadow: 0 0 0 3px var(--band);
+  }
+  .agent i::before,
+  .agent i::after {
+    content: "";
+    width: 16%;
+    height: 30%;
+    border-radius: 4px;
+    background: var(--band);
+  }
+  .game__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 14px;
+  }
+  .game__stats {
+    flex: 1 1 220px;
+    color: var(--on-band);
+    font-variant-numeric: tabular-nums;
+  }
+  .game__btn {
+    min-height: 36px;
+    min-width: 72px;
+    padding: 0 14px;
+    border: 1px solid color-mix(in srgb, var(--on-band) 35%, transparent);
+    border-radius: var(--r-pill);
+    background: transparent;
+    color: var(--on-band);
+    font: 600 14px/1 var(--font-body);
+    cursor: pointer;
+  }
+  .game__btn:hover {
+    background: var(--on-band);
+    color: var(--band);
+  }
+  .game__hint {
+    min-height: 3.2em;
+    margin-top: 10px;
+    color: var(--on-band-2);
+    font-size: 15px;
+  }
+</style>

@@ -131,6 +131,17 @@ export const focus = {
   ]
 };
 
+/** The maze in the Agent Crafter card (src/components/AgentGame.astro). */
+export const agentGame = {
+  aria: "Maze. Each button is a wall you can switch on or off",
+  hint: "This agent starts out knowing nothing about its maze. Tap a cell to add or remove a wall and watch it find a new way.",
+  learning: "learning",
+  solved: "shortest path found",
+  added: "Wall added. It has to find that out for itself.",
+  removed: "Wall removed. It will get curious about the gap.",
+  blocked: "Can't change that one. The agent needs a free cell and a way to the goal."
+};
+
 /** Impact ledger — value, what it was, where. */
 export const impact = {
   eyebrow: "measured outcomes",
