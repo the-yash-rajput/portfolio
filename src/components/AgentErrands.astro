@@ -25,7 +25,7 @@ import {agentErrands as copy} from "../data/profile.js";
 <p class="say" aria-hidden="true" hidden></p>
 
 <script>
-  import {R, SIDE, beside, createWalker, fold, inView, keepUp, nearest, route, stand} from "./agent-walk.js";
+  import {R, SIDE, beside, createWalker, falls, fold, inView, keepUp, nearest, route, stand} from "./agent-walk.js";
 
   const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
   const errands = $(".errands");
@@ -48,6 +48,7 @@ import {agentErrands as copy} from "../data/profile.js";
     "#open-source": ".head__title",
     "#contact": ".btn--accent"
   };
+  const TIP = 100; // how fast a ball that tips over an edge goes to the side
   const ROOM = [220, 54]; // enough for nearly everything it has to say, in two rows
   const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
 
@@ -63,12 +64,11 @@ import {agentErrands as copy} from "../data/profile.js";
   let share = 0; // how much of its maze is on screen
   let hand = {x: 0, y: 0, mouse: false}; // the pointer, on screen
   let grip = {x: 0, y: 0, up: 0, time: 0}; // from the hand to its feet
-  let swept = false; // held, but by a fast scroll
-  let float = 0; // how far down the screen it is then
+  let thrown = false; // by a hand, and not by a fast scroll
   let raf = 0;
   let last = 0;
   let awake = 0; // seconds until it rests, with nothing left to draw
-  let seen = 0; // where the page was scrolled to a frame ago
+  let scrolled = 0; // where the page was scrolled to a frame ago
   let pace = 0; // and how fast it is moving
   document.body.append(body, bubble); // page coordinates, away from the card's own transforms
 
@@ -149,6 +149,7 @@ import {agentErrands as copy} from "../data/profile.js";
     w.width = root.clientWidth;
   };
   const onPage = (y: number) => y - 2 * R > scrollY + nav && y < scrollY + innerHeight;
+  const seen = ({y}: any) => onPage(y);
 
   /* ---------- in and out of the maze ---------- */
 
@@ -165,7 +166,7 @@ import {agentErrands as copy} from "../data/profile.js";
     awake = 4;
     if (!out || raf) return;
     last = performance.now();
-    seen = scrollY;
+    scrolled = scrollY;
     pace = NaN; // it can't tell yet
     raf = requestAnimationFrame(frame);
   };
@@ -174,7 +175,6 @@ import {agentErrands as copy} from "../data/profile.js";
     raf = 0;
   };
   const leave = (from = door()) => {
-    swept = false;
     if (out) return wake();
     out = true;
     Object.assign(w, from, {mode: "stand", ledge: null, vx: 0, vy: 0, turn: 0});
@@ -193,7 +193,7 @@ import {agentErrands as copy} from "../data/profile.js";
   /** Up onto the maze first, if that is in view. */
   const climb = (extra = {}) => {
     const top = porch(w.x + 2.4 * R);
-    return !w.ledge && onPage(top.y) ? [{...top, wait: 0.22, lift: 64, time: 0.5, ...extra}] : [];
+    return !w.ledge && onPage(top.y) ? [{...top, wait: 0.22, up: 64, ...extra}] : [];
   };
   /** In by itself, for anyone who presses Play instead of dragging it, or does nothing. */
   const climbIn = (line = "") => {
@@ -203,31 +203,31 @@ import {agentErrands as copy} from "../data/profile.js";
     else hush = 0;
     // but not if nobody asked it to and they have scrolled on by the time it gets there
     const then = () => (line && share < 0.35) || enter();
-    w.go([{...door(), wait: line ? 1.2 : 0.05, lift: 40, then}]);
+    w.go([{...door(), wait: line ? 1.2 : 0.05, up: 40, then}]);
   };
   maze.call = () => climbIn();
 
   /* ---------- keeping the visitor company ---------- */
 
+  /** However far the page went, it comes back into view over the edge it went out of. */
+  const back = () => (w.y = clamp(w.y, scrollY, scrollY + innerHeight + 2 * R));
   const hop = (to: any) => {
     patience = 10;
     stay = hush = 0; // whatever it was saying was about where it was
-    // it comes back into view over the edge it went out of
-    w.y = clamp(w.y, scrollY, scrollY + innerHeight + 2 * R);
-    // and takes the lines of text like stairs, from side to side, until the page leaves it behind
-    const stairs = route([...w.ledges, ...lines], w, to, 220);
-    const then = () => onPage(w.y) || w.go([]);
-    w.go(stairs.map((stop, i) => ({wait: i ? 0 : 0.05, then, ...stop})));
+    const last = {...to, then: () => to.ledge.el === board || explain(to)}; // there it asks instead
+    // from a ledge it jumps, off anything else it bounces on, and from out of view it falls in
+    const gone = w.y !== back();
+    const start = !gone && w.ledge ? {} : {wait: 0, up: gone ? 0 : 40};
+    const most = Math.max(w.y - 2 * R - nav - scrollY, 0); // not out of view over the top
+    w.go([{...last, ...start, most, loose: true}]);
   };
-  /** Falls to a spot in an arc, and bounces there twice. */
-  const tumble = (spot: any, then?: () => void) => {
-    const fall = spot.y - w.y;
-    const up = 2.4 * R * spot.scale; // off a letter, which springs up and is squashed again
-    w.go([
-      {...spot, lift: fall / 4, time: Math.sqrt(fall / 950), then},
-      {...spot, wait: 0, lift: up, time: Math.sqrt(up / 260)},
-      {...spot, wait: 0, lift: 9, time: 0.2}
-    ]);
+  /** To the side it was going last, but back from those of the page, with less to stand on. */
+  const onward = () => (w.x < w.width * 0.3 ? 1 : w.x > w.width * 0.7 ? -1 : Math.sign(w.vx) || 1);
+  /** What a fast scroll knocks it against: edges, words if it gets low, the end of the screen. */
+  const around = () => {
+    const end = scrollY + innerHeight - 4;
+    const below = (part: number) => (l: any) => l.y > scrollY + innerHeight * part && l.y < end;
+    return [...w.ledges.filter(below(0.4)), ...lines.filter(below(0.66)), {x1: 0, x2: w.width, y: end, still: true}];
   };
   const size = () => [bubble.offsetWidth, bubble.offsetHeight];
   const page = () => ({x1: 8, x2: w.width - 8});
@@ -242,20 +242,43 @@ import {agentErrands as copy} from "../data/profile.js";
   const settled = () => Math.abs(pace) < 60;
   /** Whether it has something to say on a ledge that it hasn't just said. */
   const news = (ledge: any) => ledge.about?.dataset.about && ledge.about !== told && ledge !== told;
+  const talks = (to: any) => news(to.ledge) && room(to, ROOM);
   /** Says what the block it is on is about, once until it has been on another. */
-  const explain = () => {
-    const {ledge} = w as any;
+  const explain = (spot: any = w) => {
+    const {ledge} = spot;
     if (!bubble.hidden || !settled() || !news(ledge)) return;
     speak(ledge.about.dataset.about, 4);
-    free = room(w, size()) ?? beside(w, size(), lines, page());
+    free = room(spot, size()) ?? beside(spot, size(), lines, page());
+    // not yet if it still has to bounce through its own words to get to that spot
+    const [from, to] = [Math.min(w.x, spot.x) - R, Math.max(w.x, spot.x) + R];
+    if (spot !== w && !(free?.x > to || free?.x + size()[0] < from)) {
+      bubble.hidden = true;
+      return;
+    }
     told = free || stay > 0 ? ledge.about : ledge;
     if (stay > 0) stay = 4.5; // someone put it here, so they get an answer in any case
-    else if (!free) hush = 0;
+    else if (!free) {
+      hush = 0;
+      if (spot === w) walk();
+    }
+  };
+  /** Along the edge it is on, in small hops, to where there is room for its words. */
+  const walk = () => {
+    const {about} = w.ledge as any;
+    const its = w.ledges.filter((l: any) => l.about === about && Math.abs(l.y - w.y) < 30);
+    const talks = (to: any) => room(to, ROOM);
+    const to = keepUp(its, lines, w, scrollY, innerHeight, nav + 2 * R, talks);
+    if (!to || !talks(to)) return;
+    told = null;
+    const hops = Math.ceil(Math.abs(to.x - w.x) / 80) || 1;
+    const along = (i: number) => (i < hops ? nearest(its, w.x + ((to.x - w.x) * i) / hops, to.y) : to);
+    w.go(Array.from({length: hops}, (_, i) => ({...along(i + 1), wait: i ? 0.03 : 0.16, up: 20, loose: true})));
   };
 
   /** Stays in view as the page scrolls. At its maze it stops and asks to be put in. */
   const tagAlong = (dt: number) => {
     stay -= dt;
+    thrown = false;
     if (still) return stay < 0 ? enter() : explain();
     // it leaves in good time, but not from the landing page before anyone has scrolled
     const menu = nav + 2 * R + Math.min(16 + scrollY, innerHeight * 0.09);
@@ -263,12 +286,10 @@ import {agentErrands as copy} from "../data/profile.js";
     const kept = (stay > 0 || on?.about === foot) && onPage(w.y);
     const fine = on && (kept || inView(w.y, scrollY, innerHeight, menu));
     if (!fine && Math.abs(pace) > (onPage(w.y) ? 450 : 200)) {
-      // no hop is quick enough, so the scroll takes it along until it slows down
-      w.hold();
-      swept = true;
-      float = clamp(w.y - scrollY, 0, innerHeight);
+      // no hop is quick enough, so the page knocks it along until it slows down
       hush = 0;
-      return;
+      const deep = back() - scrollY; // from the top edge it comes in falling
+      return w.toss(onward() * TIP, Math.max(deep - innerHeight * 0.5, Math.min(deep * 2 - 100, 40)));
     }
     // Where it goes whenever that is in view: the headline, but not off and back at every
     // nudge, and its maze
@@ -289,21 +310,26 @@ import {agentErrands as copy} from "../data/profile.js";
       explain();
       // the page ends here, so once it has nothing left to say it goes and says goodbye
       const end = scrollY + innerHeight > root.scrollHeight - R;
-      if (end && stay < 0 && bubble.hidden && settled() && on.about !== foot)
-        hop(stand(w.ledges.find((l: any) => l.el === foot), Math.min(w.x, w.width - 270))); // its words go on the right
+      const last = w.ledges.find((l: any) => l.el === foot);
+      if (end && seen(last) && stay < 0 && bubble.hidden && settled() && on.about !== foot)
+        hop(stand(last, Math.min(w.x, w.width - 270))); // its words go on the right
       return;
     }
-    // across the page and back, so it never goes straight down
-    const middle = w.x < w.width / 2 ? 1 : -1;
-    const from = {x: w.x + middle * (90 + Math.random() * w.width * 0.2), y: w.y};
-    const talks = (to: any) => news(to.ledge) && room(to, ROOM);
-    const to = keepUp(w.ledges, lines, from, scrollY, innerHeight, menu, talks);
+    // off a ledge it hops a bit to the side, off anything else it goes where that sent it
+    const from = {x: w.x + (on ? onward() * 50 : w.vx * 0.3), y: w.y};
+    const ahead = clamp(pace * 0.5, 0, innerHeight * 0.1); // the page moves on until it is there
+    // to talk it goes a bit out of its way, but not so far that it looks pushed
+    const near = ({x, y}: any) => Math.abs(x - from.x) < 200 * (falls(40) + falls(40 + Math.abs(y - w.y)));
+    const fits = (to: any) => near(to) && talks(to);
+    const to = keepUp(w.ledges, lines, from, scrollY + ahead, innerHeight, menu, fits);
     if (to) hop(to);
     else if (share > 0.35) climbIn(); // nowhere to stand on a phone, but its maze is right there
-    else if (!on) {
-      // nowhere good to stand here, so it falls to the next edge down
-      const below = w.ledges.filter((l: any) => l.y > Math.max(w.y, scrollY + menu));
-      tumble(nearest(below, from.x, w.y), () => speak(says.ouch, 1));
+    else if (!on || w.y < scrollY + nav) {
+      // nowhere good to stand here, so any edge will do, or else it falls out of view
+      back();
+      const below = w.ledges.filter((l: any) => l.y > scrollY + innerHeight);
+      const stop = nearest(w.ledges.filter(seen), from.x, w.y) ?? nearest(below, from.x, w.y);
+      w.go([{...stop, loose: seen(stop), wait: 0, up: 8, then: () => speak(says.ouch, 1)}]);
     }
   };
 
@@ -347,7 +373,10 @@ import {agentErrands as copy} from "../data/profile.js";
     };
     const up = climb({then: chase});
     if (!up.length) chase();
-    w.go([...up, ...route(w.ledges, up[0] ?? w, goal)]);
+    // it jumps off once, and then it is fast enough to go on from edge to edge
+    const leaps = route(w.ledges, up[0] ?? w, goal);
+    const time = (i: number) => i && 0.26 + Math.abs(leaps[i].y - leaps[i - 1].y) / 3900;
+    w.go([...up, ...leaps.map((stop, i) => ({wait: i ? 0 : 0.05, time: time(i), ...stop}))]);
   };
 
   /** Gets under the theme button and head-butts it, like a brick in a platform game. */
@@ -361,6 +390,7 @@ import {agentErrands as copy} from "../data/profile.js";
     const from = up[0] ?? w;
     const below = w.ledges.filter((l: any) => l.y > hit.y + 40 && onPage(l.y));
     const floor = nearest(below, hit.x, hit.y + 120) ?? door();
+    const high = falls(floor.y - hit.y);
     // a long way along one edge takes a few hops
     const hops = floor.ledge && floor.ledge === from.ledge ? Math.ceil(Math.abs(floor.x - from.x) / 420) : 1;
     const along = Array.from({length: hops}, (_, i) => ({
@@ -373,7 +403,7 @@ import {agentErrands as copy} from "../data/profile.js";
       {
         ...hit,
         wait: 0.16,
-        lift: (floor.y - hit.y) * 0.16, // still rising when it hits
+        time: high * 0.7, // still rising when it hits
         then() {
           moon.click();
           moon.animate([{transform: "none"}, {transform: "translateY(-8px) scale(1.15)"}, {transform: "none"}], 300);
@@ -382,7 +412,7 @@ import {agentErrands as copy} from "../data/profile.js";
       {
         ...floor,
         wait: 0,
-        lift: (floor.y - hit.y) * 0.12, // and falling straight after
+        time: high * 0.9, // and knocked back down
         then() {
           speak(dark() ? says.night : says.day, 4);
           stay = 4;
@@ -423,8 +453,9 @@ import {agentErrands as copy} from "../data/profile.js";
     speak(says.held, 1);
   };
   const drop = () => {
-    if (w.mode !== "held" || swept) return;
+    if (w.mode !== "held") return;
     stay = 1.5;
+    thrown = true;
     const speed = w.drop();
     const under = (y: number) => document.elementsFromPoint(w.x, y - scrollY);
     const cell = under(w.y - R).find(el => el.matches(".cell"));
@@ -432,14 +463,14 @@ import {agentErrands as copy} from "../data/profile.js";
     if (cell && speed < 700) {
       // put down in the maze: it carries on from there
       maze.put(cell);
-      w.go([{...door(), wait: 0, lift: 8, time: 0.18, then: enter}]);
+      w.go([{...door(), wait: 0, time: 0.18, then: enter}]);
     } else if (speed > 500) speak(says.thrown, 1.2);
     else {
       // put down on a block: up onto that one, and not down onto the next
       const its = about ? w.ledges.filter((l: any) => l.about === about) : [];
       const talks = (to: any) => room(to, ROOM);
       const to = keepUp(its, lines, w, scrollY, innerHeight, nav + 2 * R, talks) ?? nearest(its, w.x, w.y);
-      if (to) w.go([{...to, wait: 0}]);
+      if (to) w.go([{...to, wait: 0, up: 0}]);
     }
   };
   body.addEventListener("pointerdown", grab);
@@ -452,7 +483,16 @@ import {agentErrands as copy} from "../data/profile.js";
 
   w.onland = (speed: number) => {
     dip((w.ledge as any)?.el, speed > 300 ? 5 : 2);
-    if (speed > 900 && w.mode === "fly") speak(says.ouch, 1);
+    if (w.mode !== "fly") return;
+    if (thrown) speed > 1050 && speak(says.ouch, 1);
+    else {
+      w.vx = clamp(w.vx, -240, 240);
+      w.vy = Math.min(w.vy, -250); // it can't lie down on a page that moves
+      if (Math.abs(pace) > 300) return;
+      // slow enough to choose where to go
+      w.ledge = null;
+      w.go([]);
+    }
   };
 
   /* ---------- every frame it is out ---------- */
@@ -462,15 +502,15 @@ import {agentErrands as copy} from "../data/profile.js";
     const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
     if (dt <= 0) return;
-    const speed = (scrollY - seen) / dt;
+    const moved = scrollY - scrolled;
+    scrolled = scrollY;
+    const speed = clamp(moved / dt, -5000, 5000); // a jump is over at once
     pace = isNaN(pace) ? speed : pace + (speed - pace) * Math.min(dt * 12, 1);
-    seen = scrollY;
 
     const [dx, dy] = [hand.x - w.x, hand.y + scrollY - (w.y - R)];
-    if (w.mode === "held" && swept) {
-      float += (innerHeight * (pace > 0 ? 0.42 : 0.58) - float) * Math.min(dt * 5, 1);
-      if (w.skip(scrollY + float, dt) && Math.abs(pace) < 300) [w.mode, w.ledge] = ["stand", null];
-    } else if (w.mode === "held") {
+    if (w.goal && !onPage(w.goal)) w.fall(); // the page has moved on
+    const carried = w.mode === "stand"; // and has taken it along
+    if (w.mode === "held") {
       // a finger covers it, so after a moment it floats clear of the fingertip
       if (!hand.mouse && (grip.time += dt) > 0.15) grip.up += (44 - grip.up) * Math.min(dt * 12, 1);
       const y = hand.y + scrollY + grip.y - grip.up;
@@ -481,7 +521,10 @@ import {agentErrands as copy} from "../data/profile.js";
       if (still || w.ledge === seat || (free && !bubble.hidden)) w.rest = 1;
       if (!follow) tagAlong(dt);
     }
-    w.step(dt);
+    w.solid = w.mode === "fly" && !thrown ? around() : (null as any);
+    // on an errand the page follows it, otherwise that may scroll by while it is in the air
+    if (follow) w.step(dt);
+    else w.step(dt, carried ? 0 : moved, pace);
 
     if (follow) {
       const to = clamp(w.y - innerHeight * 0.42, 0, root.scrollHeight - innerHeight);
@@ -500,11 +543,11 @@ import {agentErrands as copy} from "../data/profile.js";
     body.style.scale = `${sx} ${sy}`;
     body.classList.toggle("walker--up", w.mode === "held" || w.mode === "fly" || w.y - 2 * R < scrollY + nav);
     face.style.rotate = `${w.turn}deg`;
-    maze.classList.toggle("game--catch", w.mode === "held" && !swept);
+    maze.classList.toggle("game--catch", w.mode === "held");
     // the letter is flat under its feet from the moment it comes down on it, but not when
-    // someone puts it on top
+    // someone puts it on top or it only flies past
     const [aside, above] = [Math.abs(w.x - seat.x1), seat.y - w.y];
-    const taken = w.mode !== "held" && aside < R / 2 && above > -1 && above < 2 * R * seat.scale - 2;
+    const taken = !/held|fly/.test(w.mode) && aside < R / 2 && above > -1 && above < 2 * R * seat.scale - 2;
     row?.classList.toggle("taken", taken);
     // eyes on the pointer, or on where it is going
     const look = w.mode === "hop" || !hand.mouse ? [w.x - gaze.x, w.y - gaze.y] : [dx, dy];
@@ -538,7 +581,9 @@ import {agentErrands as copy} from "../data/profile.js";
     leave({x: innerWidth / 3, y: scrollY, scale: 1});
     if (!onPage(seat.y)) return;
     w.x = Math.max(seat.x1 - (seat.y - scrollY) / 2, SIDE); // from the left
-    tumble(stand(seat, 0));
+    const spot = {...stand(seat, 0), wait: 0};
+    // and once more, off the letter, which springs up and is squashed again
+    w.go([{...spot, up: 0}, {...spot, up: 2.4 * R * spot.scale}]);
   };
   if (!still) {
     maze.away(true);
