@@ -166,7 +166,7 @@ import {agentErrands as copy} from "../data/profile.js";
     if (!out || raf) return;
     last = performance.now();
     seen = scrollY;
-    pace = 0;
+    pace = NaN; // it can't tell yet
     raf = requestAnimationFrame(frame);
   };
   const rest = () => {
@@ -209,12 +209,25 @@ import {agentErrands as copy} from "../data/profile.js";
 
   /* ---------- keeping the visitor company ---------- */
 
-  const hop = (to: object) => {
+  const hop = (to: any) => {
     patience = 10;
     stay = hush = 0; // whatever it was saying was about where it was
     // it comes back into view over the edge it went out of
     w.y = clamp(w.y, scrollY, scrollY + innerHeight + 2 * R);
-    w.go([to]);
+    // and takes the lines of text like stairs, from side to side, until the page leaves it behind
+    const stairs = route([...w.ledges, ...lines], w, to, 220);
+    const then = () => onPage(w.y) || w.go([]);
+    w.go(stairs.map((stop, i) => ({wait: i ? 0 : 0.05, then, ...stop})));
+  };
+  /** Falls to a spot in an arc, and bounces there twice. */
+  const tumble = (spot: any, then?: () => void) => {
+    const fall = spot.y - w.y;
+    const up = 2.4 * R * spot.scale; // off a letter, which springs up and is squashed again
+    w.go([
+      {...spot, lift: fall / 4, time: Math.sqrt(fall / 950), then},
+      {...spot, wait: 0, lift: up, time: Math.sqrt(up / 260)},
+      {...spot, wait: 0, lift: 9, time: 0.2}
+    ]);
   };
   const size = () => [bubble.offsetWidth, bubble.offsetHeight];
   const page = () => ({x1: 8, x2: w.width - 8});
@@ -249,7 +262,7 @@ import {agentErrands as copy} from "../data/profile.js";
     const on = w.ledge as any;
     const kept = (stay > 0 || on?.about === foot) && onPage(w.y);
     const fine = on && (kept || inView(w.y, scrollY, innerHeight, menu));
-    if (!fine && Math.abs(pace) > 700) {
+    if (!fine && Math.abs(pace) > (onPage(w.y) ? 450 : 200)) {
       // no hop is quick enough, so the scroll takes it along until it slows down
       w.hold();
       swept = true;
@@ -280,12 +293,18 @@ import {agentErrands as copy} from "../data/profile.js";
         hop(stand(w.ledges.find((l: any) => l.el === foot), Math.min(w.x, w.width - 270))); // its words go on the right
       return;
     }
-    const from = {x: w.x + (Math.random() - 0.5) * 240, y: w.y};
+    // across the page and back, so it never goes straight down
+    const middle = w.x < w.width / 2 ? 1 : -1;
+    const from = {x: w.x + middle * (90 + Math.random() * w.width * 0.2), y: w.y};
     const talks = (to: any) => news(to.ledge) && room(to, ROOM);
     const to = keepUp(w.ledges, lines, from, scrollY, innerHeight, menu, talks);
     if (to) hop(to);
     else if (share > 0.35) climbIn(); // nowhere to stand on a phone, but its maze is right there
-    else if (!on) w.mode = "fly"; // nowhere to land here, so it falls
+    else if (!on) {
+      // nowhere good to stand here, so it falls to the next edge down
+      const below = w.ledges.filter((l: any) => l.y > Math.max(w.y, scrollY + menu));
+      tumble(nearest(below, from.x, w.y), () => speak(says.ouch, 1));
+    }
   };
 
   /* ---------- errands ---------- */
@@ -443,15 +462,14 @@ import {agentErrands as copy} from "../data/profile.js";
     const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
     if (dt <= 0) return;
-    pace += ((scrollY - seen) / dt - pace) * Math.min(dt * 12, 1);
+    const speed = (scrollY - seen) / dt;
+    pace = isNaN(pace) ? speed : pace + (speed - pace) * Math.min(dt * 12, 1);
     seen = scrollY;
 
     const [dx, dy] = [hand.x - w.x, hand.y + scrollY - (w.y - R)];
     if (w.mode === "held" && swept) {
       float += (innerHeight * (pace > 0 ? 0.42 : 0.58) - float) * Math.min(dt * 5, 1);
-      w.y = scrollY + float;
-      w.turn = ((w.turn + clamp(pace, -1800, 1800) * dt * 0.4 + 540) % 360) - 180;
-      if (Math.abs(pace) < 300) [w.mode, w.ledge] = ["stand", null];
+      if (w.skip(scrollY + float, dt) && Math.abs(pace) < 300) [w.mode, w.ledge] = ["stand", null];
     } else if (w.mode === "held") {
       // a finger covers it, so after a moment it floats clear of the fingertip
       if (!hand.mouse && (grip.time += dt) > 0.15) grip.up += (44 - grip.up) * Math.min(dt * 12, 1);
@@ -519,15 +537,8 @@ import {agentErrands as copy} from "../data/profile.js";
     if (out) return;
     leave({x: innerWidth / 3, y: scrollY, scale: 1});
     if (!onPage(seat.y)) return;
-    const spot = stand(seat, 0);
-    w.x = spot.x;
-    const fall = spot.y - scrollY;
-    const up = 2.4 * R * spot.scale; // off the letter, which springs up and is squashed again
-    w.go([
-      {...spot, lift: fall / 4, time: Math.sqrt(fall / 950)}, // a plain fall, and two bounces
-      {...spot, wait: 0, lift: up, time: Math.sqrt(up / 260)},
-      {...spot, wait: 0, lift: 9, time: 0.2}
-    ]);
+    w.x = Math.max(seat.x1 - (seat.y - scrollY) / 2, SIDE); // from the left
+    tumble(stand(seat, 0));
   };
   if (!still) {
     maze.away(true);

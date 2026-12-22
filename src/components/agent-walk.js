@@ -9,6 +9,7 @@ export const SIDE = R + 12;
 const GRAVITY = 1900;
 const FASTEST = 1700;
 const MOST_LEAPS = 5;
+const SKIP = 0.4; // seconds a bounce takes
 const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
 
 /** Where to stand on a ledge to be closest to x, and how big. On a thin one, the middle. */
@@ -148,6 +149,8 @@ export function createWalker() {
   let hop = null;
   let spring = 0;
   let fall = 0; // pixels a second, up or down
+  let beat = 0; // seconds until it touches down again, while it skips
+  let way = 1; // left or right
 
   const land = (ledge, speed) => {
     w.ledge = ledge;
@@ -163,20 +166,23 @@ export function createWalker() {
     if (!to) return (hop = null);
     const dx = Math.abs(to.x - w.x);
     const dy = Math.abs(to.y - w.y);
+    const far = Math.hypot(dx, dy);
     hop = {
       from: {x: w.x, y: w.y, scale: w.scale},
       t: 0,
       wait: 0.05,
-      time: 0.26 + Math.hypot(dx, dy) / 3900,
+      time: 0.26 + far / 3900,
       // over a quarter of the drop, so a leap down still starts with a jump up
       lift: 26 + dx * 0.1 + dy * 0.34,
+      // head over heels on a long one, the way it is going
+      roll: far > 120 && dx > 20 ? 360 * Math.sign(to.x - w.x) : 0,
       scale: 1,
       ...to
     };
   };
 
   /**
-   * Hop from stop to stop ({x, y, ledge} plus any of wait, time, lift, scale, then).
+   * Hop from stop to stop ({x, y, ledge} plus any of wait, time, lift, roll, scale, then).
    * A leap already in the air is finished first, without its `then`.
    */
   w.go = stops => {
@@ -188,7 +194,7 @@ export function createWalker() {
   w.hold = () => {
     path = [];
     hop = null;
-    w.vx = w.vy = 0;
+    w.vx = w.vy = beat = 0;
     w.mode = "held";
   };
   /** While held. How fast the hand moves is how fast it gets thrown. */
@@ -198,6 +204,19 @@ export function createWalker() {
     w.x = x;
     w.y = y;
     w.turn = clamp(w.vx * 0.02, -28, 28);
+  };
+  /**
+   * While a fast scroll takes it along: it bounces on y from side to side, back and forth
+   * across the middle of the page. True each time it touches down.
+   */
+  w.skip = (y, dt) => {
+    const down = (beat -= dt) <= 0;
+    if (down) [beat, way, w.squash] = [SKIP, w.x < w.width / 2 ? 1 : -1, -0.2];
+    const t = 1 - beat / SKIP;
+    w.x += (way * Math.min(w.width * 0.28, 220) * dt) / SKIP;
+    w.y = y - 4 * 44 * t * (1 - t);
+    w.turn = way * 360 * t;
+    return down;
   };
   /** Let go. Returns the speed it leaves the hand with. */
   w.drop = () => {
@@ -214,6 +233,7 @@ export function createWalker() {
     w.x = mix("x");
     w.y = mix("y") - 4 * hop.lift * t * (1 - t);
     w.scale = mix("scale");
+    if (hop.roll) w.turn = hop.roll * t;
     if (t < 1) return;
     land(hop.ledge, (hop.lift * 4) / hop.time);
     hop.then?.(); // may call go(), which only swaps the path while mode is "hop"
@@ -221,7 +241,8 @@ export function createWalker() {
   };
 
   const fly = dt => {
-    const y0 = w.y;
+    // let go below the lowest edge, it lands on that
+    const y0 = Math.min(w.y, Math.max(...w.ledges.map(l => l.y)));
     w.vy = Math.min(w.vy + GRAVITY * dt, FASTEST);
     w.x += w.vx * dt;
     w.y += w.vy * dt;

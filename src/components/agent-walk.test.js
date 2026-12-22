@@ -171,6 +171,58 @@ assert.equal(fold("Drag me onto the game board.", 22).indexOf("\n"), 12); // on 
   assert.equal(arrived, 1);
 }
 
+// a long leap goes head over heels and ends upright, one straight up doesn't
+for (const [x, y, rolls] of [
+  [500, 600, 1],
+  [100, 1100, 1],
+  [310, 400, 0],
+  [340, 800, 0]
+]) {
+  const w = Object.assign(createWalker(), {width: WIDTH, x: 300, y: 800});
+  let most = 0;
+  w.go([{x, y}]);
+  until(w, () => {
+    if (Math.abs(w.turn) > Math.abs(most)) most = w.turn;
+    return w.mode === "stand";
+  });
+  assert.equal(Math.round(most / 360), rolls * Math.sign(x - 300));
+  assert.equal(Math.round(w.turn), 0);
+}
+
+// let go below the end of the page, it comes back up onto that
+{
+  const end = {x1: 0, x2: WIDTH, y: 900};
+  const w = Object.assign(createWalker(), {
+    ledges: [end, {x1: 0, x2: WIDTH, y: 300}],
+    width: WIDTH,
+    x: 300,
+    y: 930,
+    mode: "fly"
+  });
+  until(w, () => w.mode === "stand");
+  assert.equal(w.ledge, end);
+  assert.equal(w.y, 900);
+}
+
+// a fast scroll takes it from side to side, and never off the page
+for (const width of [320, 390, WIDTH]) {
+  const w = Object.assign(createWalker(), {width, x: SIDE});
+  w.hold();
+  const xs = [];
+  let top = 500;
+  for (let i = 0; i < 60 * 8; i++) {
+    if (w.skip(500, 1 / 60)) xs.push(w.x);
+    top = Math.min(top, w.y);
+    assert(w.x >= SIDE && w.x <= width - SIDE);
+    assert(w.y <= 500);
+  }
+  assert(top > 440 && top < 470);
+  const steps = xs.slice(1).map((x, i) => x - xs[i]);
+  assert(steps.length > 15 && steps.every(dx => Math.abs(dx) > 80));
+  // back and forth, once it has come to the middle
+  assert(steps.slice(2).every((dx, i, all) => !i || dx * all[i - 1] < 0));
+}
+
 // sent somewhere else in mid-leap, the first errand is dropped without a word
 {
   const w = Object.assign(createWalker(), {
