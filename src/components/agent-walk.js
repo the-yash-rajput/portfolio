@@ -1,7 +1,7 @@
 /**
  * How the agent gets about once it is out of its maze, no DOM. The page is a list
- * of ledges ({x1, x2, y} in page pixels, plus a scale if it is not its own size there),
- * the agent a ball with its feet at x, y.
+ * of ledges ({x1, x2, y} in page pixels, plus a scale if it is not its own size there
+ * and what they are `about`), the agent a ball with its feet at x, y.
  */
 export const R = 18;
 /** As near as it gets to the sides, so the finger-sized area around it stays on the page. */
@@ -35,9 +35,18 @@ export const inView = (y, top, height, menu) =>
 
 /**
  * Where to stand to be in front of them, undefined if there is nowhere. Not in front of
- * the `lines` of text ({x1, x2, y}, y at the feet of the words).
+ * the `lines` of text ({x1, x2, y, h}, y at the feet of the words). It goes a bit out of
+ * its way for a place where it `talks`.
  */
-export const keepUp = (ledges, lines, {x, y}, top, height, menu) => {
+export const keepUp = (
+  ledges,
+  lines,
+  {x, y},
+  top,
+  height,
+  menu,
+  talks = () => true
+) => {
   // well ahead of them, so it isn't off again at once
   const ideal = top + height * (y < top + height / 2 ? 0.62 : 0.4);
   const near = lines.filter(l => l.y > top && l.y < top + height);
@@ -47,13 +56,57 @@ export const keepUp = (ledges, lines, {x, y}, top, height, menu) => {
     if (ledge.y <= top + menu || ledge.y >= top + height * 0.7) continue;
     for (const aim of [x, ledge.x1, (ledge.x1 + ledge.x2) / 2, ledge.x2]) {
       const to = stand(ledge, aim);
-      const far = Math.abs(to.y - ideal) + Math.abs(to.x - x) / 2;
+      let far = Math.abs(to.y - ideal) + Math.abs(to.x - x) / 2;
       const hides = l =>
         l.x1 < to.x + R && l.x2 > to.x - R && l.y < to.y && l.y > to.y - 2 * R;
-      if (far < least && !near.some(hides)) [least, best] = [far, to];
+      if (far >= least || near.some(hides)) continue;
+      if (!talks(to)) far += 400;
+      if (far < least) [least, best] = [far, to];
     }
   }
   return best;
+};
+
+/** A long line in two rows, as even as they come, but better broken where it pauses. */
+export const fold = (text, most = 28) => {
+  const uneven = i =>
+    Math.abs(i - text.length / 2) - (/[.,:?!]/.test(text[i - 1]) ? 6 : 0);
+  const [at] = [...text.matchAll(/ /g)]
+    .map(space => space.index)
+    .sort((a, b) => uneven(a) - uneven(b));
+  if (text.length <= most || !at) return text;
+  return `${text.slice(0, at)}\n${text.slice(at + 1)}`;
+};
+
+/**
+ * Where a bubble of w by h goes to cover none of the `lines`, between x1 and x2: next to
+ * it, somewhat higher or lower, or above it. Undefined if there is no such place.
+ */
+export const beside = ({x, y}, [w, h], lines, {x1, x2}) => {
+  const near = lines.filter(l => Math.abs(l.y - y) < 200);
+  const spots = [];
+  for (const gap of [12, 36]) {
+    for (const d of [0, -6, 6, -12, 12, -18, 18, -24, 24]) {
+      const level = y - R - h / 2 - 4 + d;
+      spots.push(
+        {side: "right", x: x + R + gap, y: level},
+        {side: "left", x: x - R - gap - w, y: level}
+      );
+    }
+  }
+  for (const to of [x - w / 2, x - 24, x - w + 24])
+    spots.push({
+      side: "above",
+      x: clamp(to, x1, x2 - w),
+      y: y - 2 * R - h - 10
+    });
+  // from the tops of the capitals to below a g, with a little air
+  const covers = s => l =>
+    l.x1 < s.x + w + 4 &&
+    l.x2 > s.x - 4 &&
+    l.y - l.h * 0.64 < s.y + h + 4 &&
+    l.y + l.h * 0.17 > s.y - 4;
+  return spots.find(s => s.x >= x1 && s.x + w <= x2 && !near.some(covers(s)));
 };
 
 /** Stops on the way from one place to another, zigzagging, always getting closer. */
@@ -211,10 +264,11 @@ export function createWalker() {
     if (w.mode === "hop") leap(dt);
     else if (w.mode === "fly") fly(dt);
     else if (w.mode === "stand" && (w.rest -= dt) < 0) {
-      // fidget: a small hop to the next letter, or along the edge
+      // fidget: a small hop to the next letter, or along the edge, on the same block
       const x =
         w.x + (Math.random() < 0.5 ? -1 : 1) * (16 + Math.random() * 40);
-      const to = nearest(w.ledges, x, w.y, 40);
+      const same = w.ledges.filter(l => l.about === w.ledge?.about);
+      const to = nearest(same, x, w.y, 40);
       if (to) w.go([{...to, lift: 11, time: 0.24, wait: 0}]);
     }
     fall = w.mode === "held" ? 0 : Math.abs(w.y - y0) / dt;

@@ -5,11 +5,11 @@ import {impact} from "../data/profile.js";
 
 <section class="section" id="impact" aria-labelledby="impact-title">
   <div class="wrap">
-    <SectionHead id="impact" kicker={impact.eyebrow} title={impact.title} />
+    <SectionHead id="impact" kicker={impact.eyebrow} title={impact.title} say={impact.say} />
     <ul class="card card--accent ledger reveal">
       {
         impact.rows.map(row => (
-          <li class="ledger__row">
+          <li class="ledger__row" data-about={row.say}>
             <p class="ledger__value display">{row.value}</p>
             <p class="ledger__unit">{row.unit}</p>
             <p class="ledger__what">{row.what}</p>

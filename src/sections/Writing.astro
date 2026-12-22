@@ -7,7 +7,7 @@ import {writing} from "../data/profile.js";
 // so posts ship as HTML instead of a client fetch.
 let posts: {title: string; link: string; pubDate: string; description: string}[] = [];
 try {
-  const feed = JSON.parse(await readFile(new URL("../../public/blogs.json", import.meta.url), "utf8"));
+  const feed = JSON.parse(await readFile("public/blogs.json", "utf8"));
   posts = (feed.items || []).slice(0, 4);
 } catch {
   // ponytail: feed missing (no MEDIUM_USERNAME) — the Medium link still covers it
@@ -22,20 +22,25 @@ const decode = (html: string) =>
     .replace(/&[a-z]+;/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+/** For the ball. Nothing about a post that comes without its text. */
+const readTime = (html: string) => {
+  const minutes = Math.round(decode(html).split(" ").length / 230);
+  if (minutes > 1) return `About ${[8, 11, 18].includes(minutes) ? "an" : "a"} ${minutes} minute read.`;
+};
 const monthYear = (iso: string) =>
   new Date(iso.replace(" ", "T")).toLocaleDateString("en-GB", {month: "short", year: "numeric"});
 ---
 
 <section class="section" id="writing" aria-labelledby="writing-title">
   <div class="wrap">
-    <SectionHead id="writing" kicker={writing.eyebrow} title={writing.title}>
+    <SectionHead id="writing" kicker={writing.eyebrow} title={writing.title} say={writing.say}>
       <a class="btn" href={writing.profileUrl} target="_blank" rel="noreferrer">All posts on Medium</a>
     </SectionHead>
     <p class="writing__lede">{writing.lede}</p>
     <ul class="posts">
       {
         posts.map(post => (
-          <li class="card post reveal">
+          <li class="card post reveal" data-about={writing.says[decode(post.title)] ?? readTime(post.description)}>
             <p class="post__date mono">{monthYear(post.pubDate)}</p>
             <h3 class="display post__title">
               <a href={post.link} target="_blank" rel="noreferrer">

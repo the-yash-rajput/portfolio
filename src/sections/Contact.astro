@@ -4,7 +4,7 @@ import {contact, person, socials} from "../data/profile.js";
 
 <section class="section" id="contact" aria-labelledby="contact-title">
   <div class="wrap">
-    <div class="contact reveal">
+    <div class="contact reveal" data-about={contact.say}>
       <p class="head__kicker">{contact.eyebrow}</p>
       <h2 class="display contact__title" id="contact-title">{contact.title}</h2>
       <p class="contact__lede">{contact.lede}</p>
@@ -16,7 +16,7 @@ import {contact, person, socials} from "../data/profile.js";
   </div>
 </section>
 
-<footer class="footer">
+<footer class="footer" data-about={contact.bye}>
   <div class="wrap footer__inner">
     <p>{person.name}, {person.location}</p>
     <ul class="footer__links">

@@ -1,10 +1,11 @@
 ---
 /**
  * The maze agent outside its maze. It drops into the headline, where it stands in for a
- * letter, keeps the visitor company on the way down, and at its maze (AgentGame.astro)
- * asks to be put in. It also runs errands and can be picked up and thrown. How it moves
- * is in agent-walk.js. Under reduced motion and without JS it stays in the maze and the
- * errands are links.
+ * letter, keeps the visitor company on the way down and says a few words about what it
+ * lands on (data-about, from the `say` in profile.js). At its maze (AgentGame.astro) it
+ * asks to be put in, and plays there until that is scrolled away. It also runs errands
+ * and can be picked up and thrown. How it moves is in agent-walk.js. Under reduced motion
+ * and without JS it stays in the maze and the errands are links.
  */
 import {agentErrands as copy} from "../data/profile.js";
 ---
@@ -24,7 +25,7 @@ import {agentErrands as copy} from "../data/profile.js";
 <p class="say" aria-hidden="true" hidden></p>
 
 <script>
-  import {R, SIDE, createWalker, inView, keepUp, nearest, route, stand} from "./agent-walk.js";
+  import {R, SIDE, beside, createWalker, fold, inView, keepUp, nearest, route, stand} from "./agent-walk.js";
 
   const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
   const errands = $(".errands");
@@ -32,6 +33,7 @@ import {agentErrands as copy} from "../data/profile.js";
   const board = $(".game__board");
   const letter = $(".hero__word i"); // the one it stands in for, marked in profile.js
   const row = letter?.closest<HTMLElement>(".hero__title > span");
+  const foot = $(".footer");
   const moon = $("[data-theme-toggle]");
   const body = $(".walker");
   const face = $(".walker .bot");
@@ -46,6 +48,7 @@ import {agentErrands as copy} from "../data/profile.js";
     "#open-source": ".head__title",
     "#contact": ".btn--accent"
   };
+  const ROOM = [220, 54]; // enough for nearly everything it has to say, in two rows
   const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
 
   const w = createWalker();
@@ -55,6 +58,9 @@ import {agentErrands as copy} from "../data/profile.js";
   let stay = 0; // seconds it stays put, as long as it can be seen
   let patience = 0; // seconds until it stops asking and climbs into the maze itself
   let hush = 0; // seconds until it stops talking
+  let told: any = null; // the block it explained last, or the ledge where there was no room to
+  let free: any = null; // the place for its words then, clear of the page's own
+  let share = 0; // how much of its maze is on screen
   let hand = {x: 0, y: 0, mouse: false}; // the pointer, on screen
   let grip = {x: 0, y: 0, up: 0, time: 0}; // from the hand to its feet
   let swept = false; // held, but by a fast scroll
@@ -69,9 +75,9 @@ import {agentErrands as copy} from "../data/profile.js";
   /* ---------- the page as ledges ---------- */
 
   /** Where an element is laid out, whatever a scroll reveal is doing to it right now. */
-  const at = (el: HTMLElement) => {
+  const at = (el: Element) => {
     let [x, y] = [0, 0];
-    for (let n: HTMLElement | null = el; n; n = n.offsetParent as HTMLElement) {
+    for (let n = el as HTMLElement | null; n; n = n.offsetParent as HTMLElement | null) {
       x += n.offsetLeft;
       y += n.offsetTop;
     }
@@ -82,11 +88,13 @@ import {agentErrands as copy} from "../data/profile.js";
   let seat: any = {}; // the place of that letter
   /** Tops of cards and buttons, every letter of every heading, and the road. */
   const measure = () => {
-    const list: any[] = [{x1: 0, x2: root.clientWidth, y: root.scrollHeight - 4}];
+    const list: any[] = [{x1: 0, x2: root.clientWidth, y: root.scrollHeight - 4, about: foot}];
+    /** The block it talks about there: the one this is in, or the first one in this. */
+    const block = (el: HTMLElement) => el.closest("[data-about]") ?? el.querySelector("[data-about]");
     const edges = "main .card, main .btn, .hero__card, .hero__now, .game__board, .footer";
     document.querySelectorAll<HTMLElement>(edges).forEach(el => {
       const p = at(el);
-      list.push({x1: p.x, x2: p.x + el.offsetWidth, y: p.y, el});
+      list.push({x1: p.x, x2: p.x + el.offsetWidth, y: p.y, el, about: block(el)});
     });
     lines = [];
     seat = {};
@@ -94,20 +102,24 @@ import {agentErrands as copy} from "../data/profile.js";
     const texts = document.createTreeWalker($("main"), NodeFilter.SHOW_TEXT);
     while (texts.nextNode()) {
       const text = texts.currentNode as Text;
-      if (!text.data.trim()) continue;
+      // Chrome also measures what is in a closed list
+      if (!text.data.trim() || text.parentElement!.checkVisibility?.() === false) continue;
       let el = text.parentElement!;
       while (getComputedStyle(el).display === "inline") el = el.parentElement!;
       const p = at(el);
       const box = el.getBoundingClientRect();
+      const zoom = box.width / el.offsetWidth || 1; // a card is a bit smaller on its way in
       const place = (q: DOMRect, down: number) => ({
-        x1: p.x + q.left - box.left,
-        x2: p.x + q.right - box.left,
-        y: p.y + q.top - box.top + down
+        x1: p.x + (q.left - box.left) / zoom,
+        x2: p.x + (q.right - box.left) / zoom,
+        y: p.y + (q.top - box.top) / zoom + down,
+        h: q.height / zoom
       });
       range.selectNodeContents(text);
-      for (const q of range.getClientRects()) lines.push(place(q, q.height * 0.78));
+      for (const q of range.getClientRects()) lines.push(place(q, (q.height / zoom) * 0.78));
       const title = el.closest<HTMLElement>(".display");
       if (!title) continue;
+      const about = block(title);
       const css = getComputedStyle(title);
       ink.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
       for (let i = 0; i < text.length; i++) {
@@ -116,7 +128,7 @@ import {agentErrands as copy} from "../data/profile.js";
         range.setEnd(text, i + 1);
         const m = ink.measureText(text.data[i]);
         const top = m.fontBoundingBoxAscent - m.actualBoundingBoxAscent;
-        list.push({...place(range.getBoundingClientRect(), top), el: title});
+        list.push({...place(range.getBoundingClientRect(), top), el: title, about});
         if (el !== letter) continue;
         // as tall as the letter and on the same line, with some room made for it
         const room = parseFloat(css.fontSize) * 0.18;
@@ -129,7 +141,10 @@ import {agentErrands as copy} from "../data/profile.js";
     // the road past the jobs, an empty lane beside a lot of text
     const road = $(".road");
     const {x, y} = at(road);
-    for (let i = 40; i < road.offsetHeight; i += 120) list.push({x1: x - 11, x2: x + 25, y: y + i});
+    const roles = [...document.querySelectorAll<HTMLElement>(".role")];
+    const top = (role: HTMLElement) => at(role.previousElementSibling ? role : role.closest(".card")!).y;
+    for (let i = 40; i < road.offsetHeight; i += 120)
+      list.push({x1: x - 11, x2: x + 25, y: y + i, about: roles.filter(r => top(r) < y + i).at(-1)});
     w.ledges = list;
     w.width = root.clientWidth;
   };
@@ -186,7 +201,9 @@ import {agentErrands as copy} from "../data/profile.js";
     wake();
     if (line) speak(line, 1.6);
     else hush = 0;
-    w.go([{...door(), wait: line ? 1.2 : 0.05, lift: 40, then: enter}]);
+    // but not if nobody asked it to and they have scrolled on by the time it gets there
+    const then = () => (line && share < 0.35) || enter();
+    w.go([{...door(), wait: line ? 1.2 : 0.05, lift: 40, then}]);
   };
   maze.call = () => climbIn();
 
@@ -194,18 +211,44 @@ import {agentErrands as copy} from "../data/profile.js";
 
   const hop = (to: object) => {
     patience = 10;
-    hush = 0; // whatever it was saying was about where it was
+    stay = hush = 0; // whatever it was saying was about where it was
     // it comes back into view over the edge it went out of
     w.y = clamp(w.y, scrollY, scrollY + innerHeight + 2 * R);
     w.go([to]);
   };
+  const size = () => [bubble.offsetWidth, bubble.offsetHeight];
+  const page = () => ({x1: 8, x2: w.width - 8});
+  /** The place for words about a block, over that block so nobody takes them for the next. */
+  const room = ({x, y, ledge}: any, box: number[]) => {
+    const {x: left} = at(ledge.about);
+    const x1 = Math.max(Math.min(ledge.x1, left) - 24, 8);
+    const x2 = Math.min(Math.max(ledge.x2, left + ledge.about.offsetWidth) + 24, w.width - 8);
+    return beside({x, y}, box, lines, {x1, x2});
+  };
+  /** The page has come to rest, so nobody is about to scroll its words away. */
+  const settled = () => Math.abs(pace) < 60;
+  /** Whether it has something to say on a ledge that it hasn't just said. */
+  const news = (ledge: any) => ledge.about?.dataset.about && ledge.about !== told && ledge !== told;
+  /** Says what the block it is on is about, once until it has been on another. */
+  const explain = () => {
+    const {ledge} = w as any;
+    if (!bubble.hidden || !settled() || !news(ledge)) return;
+    speak(ledge.about.dataset.about, 4);
+    free = room(w, size()) ?? beside(w, size(), lines, page());
+    told = free || stay > 0 ? ledge.about : ledge;
+    if (stay > 0) stay = 4.5; // someone put it here, so they get an answer in any case
+    else if (!free) hush = 0;
+  };
+
   /** Stays in view as the page scrolls. At its maze it stops and asks to be put in. */
   const tagAlong = (dt: number) => {
     stay -= dt;
-    if (still) return stay < 0 && enter();
+    if (still) return stay < 0 ? enter() : explain();
     // it leaves in good time, but not from the landing page before anyone has scrolled
     const menu = nav + 2 * R + Math.min(16 + scrollY, innerHeight * 0.09);
-    const fine = w.ledge && inView(w.y, scrollY, innerHeight, menu);
+    const on = w.ledge as any;
+    const kept = (stay > 0 || on?.about === foot) && onPage(w.y);
+    const fine = on && (kept || inView(w.y, scrollY, innerHeight, menu));
     if (!fine && Math.abs(pace) > 700) {
       // no hop is quick enough, so the scroll takes it along until it slows down
       w.hold();
@@ -214,30 +257,43 @@ import {agentErrands as copy} from "../data/profile.js";
       hush = 0;
       return;
     }
-    // with the headline in view its place is there, and it isn't off and back at every nudge
-    if (inView(seat.y, scrollY, innerHeight, w.ledge === seat ? menu : menu + 80)) {
-      if (w.ledge !== seat && (!fine || stay < 0)) hop(stand(seat, 0));
-      return;
-    }
+    // Where it goes whenever that is in view: the headline, but not off and back at every
+    // nudge, and its maze
     const {x1, x2, y} = porch(0).ledge;
-    if (y > scrollY + nav + 2 * R && y < scrollY + innerHeight * 0.64) {
-      if ((w.ledge as any)?.el !== board) return (!fine || stay < 0) && hop(porch(x1 + (x2 - x1) * 0.2));
+    let home: any;
+    if (inView(seat.y, scrollY, innerHeight, on === seat ? menu : menu + 80)) home = stand(seat, 0);
+    else if (y > scrollY + nav + 2 * R && y < scrollY + innerHeight * 0.64) home = porch(x1 + (x2 - x1) * 0.2);
+    if (home && on !== home.ledge && (!fine || stay < 0)) {
+      told = null;
+      return hop(home);
+    }
+    if (home && on?.el === board) {
       if (hush < Infinity) speak(says.ask, Infinity);
       if ((patience -= dt) < 0) climbIn(says.alone);
       return;
     }
-    if (fine) return;
-    const x = w.x + (Math.random() - 0.5) * 240;
-    const to = keepUp(w.ledges, lines, {x, y: w.y}, scrollY, innerHeight, menu);
+    if (fine) {
+      explain();
+      // the page ends here, so once it has nothing left to say it goes and says goodbye
+      const end = scrollY + innerHeight > root.scrollHeight - R;
+      if (end && stay < 0 && bubble.hidden && settled() && on.about !== foot)
+        hop(stand(w.ledges.find((l: any) => l.el === foot), Math.min(w.x, w.width - 270))); // its words go on the right
+      return;
+    }
+    const from = {x: w.x + (Math.random() - 0.5) * 240, y: w.y};
+    const talks = (to: any) => news(to.ledge) && room(to, ROOM);
+    const to = keepUp(w.ledges, lines, from, scrollY, innerHeight, menu, talks);
     if (to) hop(to);
-    else if (!w.ledge) w.mode = "fly"; // nowhere to land here, so it falls
+    else if (share > 0.35) climbIn(); // nowhere to stand on a phone, but its maze is right there
+    else if (!on) w.mode = "fly"; // nowhere to land here, so it falls
   };
 
   /* ---------- errands ---------- */
 
   const speak = (text: string, seconds: number) => {
-    bubble.textContent = text;
+    bubble.textContent = fold(text, w.width < 480 ? 22 : 28); // so that it fits next to it on a phone
     bubble.hidden = false;
+    free = null;
     hush = seconds;
     if (!still) bubble.animate([{scale: 0.7, opacity: 0}, {scale: 1.05}, {scale: 1, opacity: 1}], {duration: 180, easing: "ease-out"});
   };
@@ -263,7 +319,8 @@ import {agentErrands as copy} from "../data/profile.js";
       ...stand(step, step.x1 + (step.x2 - step.x1) * 0.7),
       then() {
         speak(line, 5);
-        stay = 5;
+        stay = Infinity;
+        told = step.about; // that will do
         if (!follow) return; // the visitor went somewhere else
         if (!el.matches("a, button")) el.tabIndex = -1;
         el.focus({preventScroll: true});
@@ -340,6 +397,7 @@ import {agentErrands as copy} from "../data/profile.js";
     e.preventDefault();
     leave();
     follow = false;
+    told = null;
     point(e);
     grip = {x: w.x - hand.x, y: w.y - scrollY - hand.y, up: 0, time: 0};
     w.hold();
@@ -349,12 +407,21 @@ import {agentErrands as copy} from "../data/profile.js";
     if (w.mode !== "held" || swept) return;
     stay = 1.5;
     const speed = w.drop();
-    const cell = document.elementsFromPoint(w.x, w.y - R - scrollY).find(el => el.matches(".cell"));
+    const under = (y: number) => document.elementsFromPoint(w.x, y - scrollY);
+    const cell = under(w.y - R).find(el => el.matches(".cell"));
+    const about = under(w.y + 2).map(el => el.closest("[data-about]")).find(Boolean);
     if (cell && speed < 700) {
       // put down in the maze: it carries on from there
       maze.put(cell);
       w.go([{...door(), wait: 0, lift: 8, time: 0.18, then: enter}]);
     } else if (speed > 500) speak(says.thrown, 1.2);
+    else {
+      // put down on a block: up onto that one, and not down onto the next
+      const its = about ? w.ledges.filter((l: any) => l.about === about) : [];
+      const talks = (to: any) => room(to, ROOM);
+      const to = keepUp(its, lines, w, scrollY, innerHeight, nav + 2 * R, talks) ?? nearest(its, w.x, w.y);
+      if (to) w.go([{...to, wait: 0}]);
+    }
   };
   body.addEventListener("pointerdown", grab);
   maze.querySelector(".bot").addEventListener("pointerdown", grab);
@@ -376,7 +443,7 @@ import {agentErrands as copy} from "../data/profile.js";
     const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
     if (dt <= 0) return;
-    pace += ((scrollY - seen) / dt - pace) * 0.2;
+    pace += ((scrollY - seen) / dt - pace) * Math.min(dt * 12, 1);
     seen = scrollY;
 
     const [dx, dy] = [hand.x - w.x, hand.y + scrollY - (w.y - R)];
@@ -393,7 +460,7 @@ import {agentErrands as copy} from "../data/profile.js";
     } else if (w.mode === "stand") {
       // a hand is near, so it holds still
       if (hand.mouse && Math.hypot(dx, dy) < 110) [w.rest, patience] = [0.8, Math.max(patience, 3)];
-      if (still || w.ledge === seat) w.rest = 1;
+      if (still || w.ledge === seat || (free && !bubble.hidden)) w.rest = 1;
       if (!follow) tagAlong(dt);
     }
     w.step(dt);
@@ -429,12 +496,8 @@ import {agentErrands as copy} from "../data/profile.js";
     face.style.setProperty("--ey", `${(look[1] / far) * reach}px`);
     gaze = {x: gaze.x + (w.x - gaze.x) * 0.3, y: gaze.y + (w.y - gaze.y) * 0.3};
     if (bubble.hidden) return;
-    const [bw, bh] = [bubble.offsetWidth, bubble.offsetHeight];
-    const right = w.x + R + 12 + bw < w.width - 8;
-    const left = w.x - R - 12 - bw > 8;
-    bubble.dataset.side = right ? "right" : left ? "left" : "above";
-    const x = right ? w.x + R + 12 : left ? w.x - R - 12 - bw : clamp(w.x - bw / 2, 8, w.width - bw - 8);
-    const y = right || left ? w.y - R - bh / 2 - 4 : w.y - 2 * R - bh - 10;
+    const {side, x, y} = free ?? beside(w, size(), [], page());
+    bubble.dataset.side = side;
     bubble.style.translate = `${x}px ${Math.max(y, scrollY + nav + 6)}px`;
   };
   let gaze = {x: 0, y: 0}; // trails behind it, so the difference is its direction
@@ -443,6 +506,16 @@ import {agentErrands as copy} from "../data/profile.js";
 
   /** Into the headline, or wherever the visitor already is. */
   const start = () => {
+    // from now on it leaves its maze when most of that has been scrolled away
+    const watch = new IntersectionObserver(
+      list => {
+        const before = share;
+        share = list.at(-1)!.intersectionRatio;
+        if (!out && share < before && share < 0.35) leave();
+      },
+      {rootMargin: `-${nav}px 0px 0px`, threshold: [0, 0.35]}
+    );
+    watch.observe(board);
     if (out) return;
     leave({x: innerWidth / 3, y: scrollY, scale: 1});
     if (!onPage(seat.y)) return;
@@ -474,6 +547,7 @@ import {agentErrands as copy} from "../data/profile.js";
       w.mode = "stand";
     }
     if (w.mode === "stand") Object.assign(w, w.ledges[i] ? stand(w.ledges[i], w.x) : nearest(w.ledges, w.x, w.y));
+    if (free) hush = 0; // its words may be over others now
     wake();
   }).observe(document.body);
 </script>
@@ -554,7 +628,7 @@ import {agentErrands as copy} from "../data/profile.js";
     font-weight: 600;
     font-size: 15px;
     line-height: 20px;
-    white-space: nowrap;
+    white-space: pre;
     pointer-events: none;
   }
   .say[data-side="right"] {

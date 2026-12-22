@@ -98,36 +98,45 @@ export const agentGraph = {
   ]
 };
 
+/* `say` is what the ball says when it lands there (src/components/AgentErrands.astro).
+   Without one it keeps quiet. */
+
 /** What I'm building now — the section that answers "can you do AI work?" */
 export const focus = {
   eyebrow: "current work",
   title: "What I'm building",
   lede: "What I've spent the last year on, all of it running against real traffic rather than a notebook.",
+  say: "Short on time? Read this part.",
   cards: [
     {
       title: "Agent Crafter",
       body: "A platform where product teams compose AI agents through a UI instead of a ticket. Workflow agents as explicit graphs — LLM, Python, API, RAG and queue nodes wired with conditional edges — with extensible adapters, replayable state, and a debug loop that tells you which node lied.",
-      stack: ["LangGraph", "LangChain", "Python", "FastAPI"]
+      stack: ["LangGraph", "LangChain", "Python", "FastAPI"],
+      say: "My maze is a toy. This is the real thing."
     },
     {
       title: "Browser agents",
       body: "An in-house browser-automation framework in the lineage of Browser Use and Computer Use: DOM-level interaction, context-aware navigation and real-time action tracing, driving natural-language tasks across multi-session flows — on infrastructure built for concurrent runs per user.",
-      stack: ["Playwright", "Vision LLMs", "Java", "Python"]
+      stack: ["Playwright", "Vision LLMs", "Java", "Python"],
+      say: "It clicks through websites so you don't have to."
     },
     {
       title: "Document & vision extraction",
       body: "Multimodal classification of screenshots and insurance documents, then structured field extraction against a strict schema. Confidence gates decide what a human still has to see.",
-      stack: ["Vision LLMs", "OCR", "Pydantic", "Structured output"]
+      stack: ["Vision LLMs", "OCR", "Pydantic", "Structured output"],
+      say: "It reads the papers. People check the doubtful ones."
     },
     {
       title: "Retrieval that stays honest",
       body: "Chunking, embedding and hybrid search over internal corpora, tuned for recall on the questions people actually ask instead of the ones that demo well.",
-      stack: ["Vector search", "Elasticsearch", "Redis", "Hybrid rerank"]
+      stack: ["Vector search", "Elasticsearch", "Redis", "Hybrid rerank"],
+      say: "It looks things up before it answers."
     },
     {
       title: "The boring half",
       body: "The part that decides whether an agent ships: queue-backed workers, idempotent retries, token and latency budgets, prompt versioning, and traces you can read at 3am.",
-      stack: ["Kafka", "RabbitMQ", "Kubernetes", "Observability"]
+      stack: ["Kafka", "RabbitMQ", "Kubernetes", "Observability"],
+      say: "Not pretty, but nothing ships without it."
     }
   ]
 };
@@ -178,30 +187,35 @@ export const agentErrands = {
 export const impact = {
   eyebrow: "measured outcomes",
   title: "Things that moved a number",
+  say: "The short version, in numbers.",
   rows: [
     {
       value: "₹1 Cr",
       unit: "saved / year",
       what: "Migrated RPA automation to Java + Playwright, cutting licensing and infra spend",
-      where: "Turtlemint"
+      where: "Turtlemint",
+      say: "That's ten million rupees, every year."
     },
     {
       value: "66%",
       unit: "storage cut",
       what: "Attachment redaction pipeline for Zendesk — $28K+ saved annually, growing year over year",
-      where: "Turtlemint"
+      where: "Turtlemint",
+      say: "Old support files stopped piling up."
     },
     {
       value: "4×",
       unit: "ICPC regionalist",
       what: "Best rank 82 across Amritapuri, Asia Gwalior-Pune and Kanpur-Mathura",
-      where: "ACM-ICPC"
+      where: "ACM-ICPC",
+      say: "Getting in once is hard. This was four times."
     },
     {
       value: "2003",
       unit: "peak rating",
       what: "CodeChef 5★ and Codeforces Specialist — the reflex behind everything above",
-      where: "Competitive programming"
+      where: "Competitive programming",
+      say: "This is where the fast thinking comes from."
     }
   ]
 };
@@ -215,6 +229,7 @@ const jobs = [
     roles: [
       {
         role: "Senior Software Engineer",
+        say: "The current job. Agents like me come from here.",
         period: "Apr 2025 — Present",
         summary:
           "Building the AI layer the rest of the company builds on — an agent platform and an in-house browser-automation framework, both running against production traffic.",
@@ -227,6 +242,7 @@ const jobs = [
       },
       {
         role: "Software Engineer",
+        say: "Old robots out, new ones in.",
         period: "Jul 2023 — Mar 2025",
         summary:
           "Full-stack across backend, frontend and DevOps — 10+ services shipped, plus the staging, Kubernetes manifests and pipelines under them.",
@@ -239,6 +255,7 @@ const jobs = [
       },
       {
         role: "Tech Intern",
+        say: "The internship that became a job.",
         period: "Dec 2022 — Jul 2023",
         summary:
           "Internal platforms — onboarding, product management and integrations — converted to full-time off the back of it.",
@@ -257,6 +274,7 @@ const jobs = [
     roles: [
       {
         role: "Problem Curator",
+        say: "Was your coding test hard? Sorry.",
         summary: "External contributor writing the algorithmic problems companies screen candidates with.",
         bullets: [
           "Created data-structure and algorithm problems end to end — statement, constraints, reference solution.",
@@ -272,6 +290,7 @@ const jobs = [
     roles: [
       {
         role: "Chief Technical Secretary",
+        say: "Events and mentoring, before graduating.",
         summary:
           "Ran the technical arm of the student board — events, mentoring, and a team that had to ship on a deadline it didn't set.",
         bullets: [
@@ -289,6 +308,7 @@ const jobs = [
     roles: [
       {
         role: "Technical Intern",
+        say: "The first job. It started with React.",
         summary: "First engineering job — shipping React components into a live product.",
         bullets: ["Built new components and extended an existing product using ReactJS, TypeScript and REST APIs."]
       }
@@ -302,6 +322,7 @@ export const experience = {
     (Date.now() - Date.parse("2022-12-01")) / 3.15576e10
   )}+ yrs · Learned by building, not watching`,
   title: "Where I've worked",
+  say: "Newest job first. Follow the road.",
   jobs
 };
 
@@ -309,9 +330,11 @@ export const experience = {
 export const stack = {
   eyebrow: "tools I reach for",
   title: "Stack",
+  say: "The tools, with the AI ones first.",
   groups: [
     {
       name: "AI & ML",
+      say: "My side of the family.",
       items: [
         "LangGraph",
         "LangChain",
@@ -325,6 +348,7 @@ export const stack = {
     },
     {
       name: "Backend",
+      say: "The part behind the curtain.",
       items: [
         "Java",
         "Spring Boot",
@@ -338,6 +362,7 @@ export const stack = {
     },
     {
       name: "Data & messaging",
+      say: "Some carry messages, some remember.",
       items: [
         "Kafka",
         "RabbitMQ",
@@ -349,6 +374,7 @@ export const stack = {
     },
     {
       name: "Platform",
+      say: "From a laptop to the real world.",
       items: [
         "AWS",
         "Kubernetes",
@@ -365,6 +391,14 @@ export const stack = {
 export const openSource = {
   eyebrow: "browser-use insider",
   title: "Open source",
+  say: "Found a bug, fixed it, sent it back.",
+  says: {
+    "TheAlgorithms/Java": "Yash added the maths for colliding balls. Ouch.",
+    "unclecode/crawl4ai": "Yash fixed how it cleans up after itself.",
+    "arjavdongaonkar/easy-containers": "Docker, without the long commands.",
+    repo: "Yash's code is in this one now.", // any other
+    npm: "One command and it's installed."
+  },
   lede: "Most of my open-source work starts in an issue tracker: a bug someone hit, a feature that was missing, a gap in the docs. I reproduce it, fix it upstream, and stay with the PR until it merges. My work on browser-use got me invited in as an insider.",
   // Not shown: a whole repo ("owner/name") or one PR (its URL).
   hide: [
@@ -496,6 +530,14 @@ export const openSource = {
 export const writing = {
   eyebrow: "medium",
   title: "Writing",
+  say: "Things Yash had to understand properly.",
+  // by title. Any other post says how long a read it is
+  says: {
+    "You Don’t Write Machine Code. Soon You Won’t Write Code.": "Good news: it says engineers stay.",
+    "How NPCI Uses AI & FRM Systems to Catch Fraudsters in Under 30 Seconds": "The 30 second chase behind every UPI payment.",
+    "Automate the Web: Browser Use": "How to hand your browser to an AI.",
+    "Media.net Interview Experience": "Every round, question by question."
+  },
   lede: "Notes on systems I've had to understand properly.",
   feedUrl: "/blogs.json",
   profileUrl: "https://medium.com/@yashrajputishu"
@@ -504,9 +546,11 @@ export const writing = {
 export const achievements = {
   eyebrow: "competitive programming",
   title: "Awards",
+  say: "Mostly puzzles, against the clock.",
   cards: [
     {
       title: "4× ACM-ICPC Regionalist",
+      say: "Three people, one keyboard, no internet.",
       datum: "82",
       unit: "best rank",
       body: "Across the Amritapuri, Asia Gwalior-Pune and Kanpur-Mathura regionals.",
@@ -517,6 +561,7 @@ export const achievements = {
     },
     {
       title: "CodeChef 5★",
+      say: "Five stars start at 2000 there.",
       datum: "2003",
       unit: "peak rating",
       body: "Five stars, held across years of contests.",
@@ -527,6 +572,7 @@ export const achievements = {
     },
     {
       title: "Codeforces Specialist",
+      say: "Specialist starts at 1400 there.",
       datum: "1438",
       unit: "peak rating",
       body: "Specialist, built over years of consistent contests.",
@@ -537,6 +583,7 @@ export const achievements = {
     },
     {
       title: "Google Kick Start 2022",
+      say: "Google's coding contest, open worldwide.",
       datum: "349",
       unit: "global rank",
       body: "Round D, out of a global field.",
@@ -544,6 +591,7 @@ export const achievements = {
     },
     {
       title: "Turtlemint Hackathon 3.0",
+      say: "Two days to build it. First place.",
       datum: "1st",
       unit: "place",
       body: "Built and demoed in 48 hours.",
@@ -551,6 +599,7 @@ export const achievements = {
     },
     {
       title: "JEE — top 2%",
+      say: "Ahead of 98 in every 100 people who took it.",
       datum: "98.95",
       unit: "percentile",
       body: "Among 900,000+ candidates.",
@@ -562,6 +611,7 @@ export const achievements = {
 export const education = {
   eyebrow: "2019 — 2023",
   title: "Education",
+  say: "Four years of computer science.",
   schools: [
     {
       name: "SCTR's Pune Institute of Computer Technology",
@@ -575,7 +625,9 @@ export const education = {
 export const contact = {
   eyebrow: "inbox is open",
   title: "Let's build something that runs.",
-  lede: "Hiring for an AI engineering team, or want to argue about agent architecture? Either works."
+  lede: "Hiring for an AI engineering team, or want to argue about agent architecture? Either works.",
+  say: "Say hello. I would, but I have no hands.",
+  bye: "That's everything. Thanks for coming along." // at the footer
 };
 
 /** Floating button (src/components/ResumeChat.astro). `prompt` gets the live /llms.txt URL. */

@@ -8,9 +8,9 @@ const [lead, ...rest] = focus.cards;
 
 <section class="section" id="focus" aria-labelledby="focus-title">
   <div class="wrap">
-    <SectionHead id="focus" kicker={focus.eyebrow} title={focus.title} lede={focus.lede} />
+    <SectionHead id="focus" kicker={focus.eyebrow} title={focus.title} lede={focus.lede} say={focus.say} />
     <div class="bento">
-      <article class="card card--band bento__lead reveal">
+      <article class="card card--band bento__lead reveal" data-about={lead.say}>
         <div class="bento__art"><AgentGame /></div>
         <div class="bento__errands"><AgentErrands /></div>
         <div class="bento__text">
@@ -21,7 +21,7 @@ const [lead, ...rest] = focus.cards;
       </article>
       {
         rest.map(card => (
-          <article class="card reveal">
+          <article class="card reveal" data-about={card.say}>
             <h3 class="display bento__title">{card.title}</h3>
             <p class="bento__body">{card.body}</p>
             <ul class="bento__stack">

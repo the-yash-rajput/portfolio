@@ -5,11 +5,11 @@ import {stack} from "../data/profile.js";
 
 <section class="section" id="stack" aria-labelledby="stack-title">
   <div class="wrap">
-    <SectionHead id="stack" kicker={stack.eyebrow} title={stack.title} />
+    <SectionHead id="stack" kicker={stack.eyebrow} title={stack.title} say={stack.say} />
     <div class="groups">
       {
         stack.groups.map(group => (
-          <div class="card reveal">
+          <div class="card reveal" data-about={group.say}>
             <h3 class="group__name">{group.name}</h3>
             <ul class="group__items">
               {group.items.map(item => (

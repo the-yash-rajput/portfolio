@@ -5,11 +5,11 @@ import {achievements, education} from "../data/profile.js";
 
 <section class="section" id="awards" aria-labelledby="awards-title">
   <div class="wrap">
-    <SectionHead id="awards" kicker={achievements.eyebrow} title={achievements.title} />
+    <SectionHead id="awards" kicker={achievements.eyebrow} title={achievements.title} say={achievements.say} />
     <ul class="awards">
       {
         achievements.cards.map(card => (
-          <li class="card award reveal">
+          <li class="card award reveal" data-about={card.say}>
             <p class="award__datum display">{card.datum}</p>
             <p class="award__unit">{card.unit}</p>
             <h3 class="award__title">{card.title}</h3>
@@ -24,7 +24,7 @@ import {achievements, education} from "../data/profile.js";
       }
     </ul>
 
-    <div class="card card--band edu reveal">
+    <div class="card card--band edu reveal" data-about={education.say}>
       <p class="edu__label mono">{education.eyebrow}</p>
       {
         education.schools.map(school => (

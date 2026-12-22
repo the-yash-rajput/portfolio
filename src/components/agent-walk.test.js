@@ -3,7 +3,9 @@ import assert from "node:assert";
 import {
   R,
   SIDE,
+  beside,
   createWalker,
+  fold,
   inView,
   keepUp,
   nearest,
@@ -98,6 +100,45 @@ const both = [...only(360), ...only(558)];
 assert.equal(keepUp(both, [], {x: 300, y: -500}, 0, 900, 100).y, 558);
 assert.equal(keepUp(both, [], {x: 300, y: 2000}, 0, 900, 100).y, 360);
 
+// a bit out of its way for a place where it has something to say, if there is one
+const from = {x: 300, y: -500};
+assert.equal(keepUp(both, [], from, 0, 900, 100, to => to.y === 360).y, 360);
+assert.equal(keepUp(both, [], from, 0, 900, 100, () => false).y, 558);
+
+// long lines go in two rows, broken at a pause if there is one near the middle
+for (const line of [
+  "Drag me onto the game board.",
+  "My maze is a toy.\nThis is the real thing.",
+  "It clicks through websites\nso you don't have to.",
+  "Yash added the maths for\ncolliding balls. Ouch.",
+  "Donaudampfschifffahrtsgesellschaft"
+])
+  assert.equal(fold(line.replace("\n", " ")), line);
+assert.equal(fold("Drag me onto the game board.", 22).indexOf("\n"), 12); // on a phone
+
+// its words go next to it, else above it, never over the page's or past the block
+{
+  const at = {x: 400, y: 500};
+  const text = (x1, x2, y) => ({x1, x2, y, h: 20});
+  const put = (lines, x1 = 0, x2 = 800) =>
+    beside(at, [200, 54], lines, {x1, x2});
+  assert.deepEqual(
+    [put([]), put([], 0, 600), put([], 300, 500)].map(s => s.side),
+    ["right", "left", "above"]
+  );
+  assert.equal(put([], 300, 500).x, 300);
+  assert.equal(put([text(440, 800, 480)]).side, "left");
+  // words under its feet push it up, words over its head down, both close it out
+  const [under, over] = [text(0, 800, 515), text(0, 800, 450)];
+  assert(put([under]).y + 54 < 500 && put([over]).y > 455);
+  assert.equal(
+    put([under, over, text(0, 800, 420), text(0, 800, 385)]),
+    undefined
+  );
+  // and it moves away a little if that is all it takes
+  assert.equal(put([text(0, 445, 470)], 390).x, 400 + R + 36);
+}
+
 // it moves along the ledge to not stand on words, and stays away if they fill it
 {
   const line = {x1: 100, x2: 700, y: 500};
@@ -183,7 +224,23 @@ for (let n = 0; n < 600; n++) {
   }
 }
 
-// left alone it fidgets, but never far
+// left alone it fidgets, but never onto the next block, so it has nothing new to say
+{
+  const cards = ["a", "b"].map((about, i) => ({
+    x1: i * 110,
+    x2: i * 110 + 100,
+    y: 500,
+    about
+  }));
+  const w = Object.assign(createWalker(), {ledges: cards, width: 210});
+  Object.assign(w, stand(cards[0], 100));
+  for (let i = 0; i < 60 * 60; i++) {
+    w.step(1 / 60);
+    assert.equal(w.ledge, cards[0]);
+  }
+}
+
+// and never far
 {
   const w = Object.assign(createWalker(), {
     ledges,

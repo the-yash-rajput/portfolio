@@ -5,7 +5,7 @@ import {experience} from "../data/profile.js";
 
 <section class="section" id="experience" aria-labelledby="experience-title">
   <div class="wrap">
-    <SectionHead id="experience" kicker={experience.eyebrow} title={experience.title} />
+    <SectionHead id="experience" kicker={experience.eyebrow} title={experience.title} say={experience.say} />
     <div class="route">
       {/* the road: a dashed lane that fills as you scroll, a light riding its front edge */}
       <div class="road" aria-hidden="true">
@@ -33,7 +33,7 @@ import {experience} from "../data/profile.js";
                 </div>
                 <div class="roles">
                   {job.roles.map(r => (
-                    <div class="role">
+                    <div class="role" data-about={r.say}>
                       <h3 class="display job__role">{r.role}</h3>
                       {job.roles.length > 1 && <p class="role__period mono">{r.period}</p>}
                       <p class="job__summary">{r.summary}</p>

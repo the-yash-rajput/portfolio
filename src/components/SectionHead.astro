@@ -5,12 +5,14 @@ interface Props {
   /** a small line under the title */
   note?: string;
   lede?: string;
+  /** what the ball says when it lands here */
+  say?: string;
   id: string;
 }
-const {title, kicker, note, lede, id} = Astro.props;
+const {title, kicker, note, lede, say, id} = Astro.props;
 ---
 
-<div class="head reveal">
+<div class="head reveal" data-about={say}>
   <div>
     {kicker && <p class="head__kicker">{kicker}</p>}
     <h2 class="head__title display" id={`${id}-title`}>{title}</h2>

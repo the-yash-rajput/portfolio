@@ -28,14 +28,14 @@ const count = new Intl.NumberFormat("en-IN");
 
 <section class="section" id="open-source" aria-labelledby="open-source-title">
   <div class="wrap">
-    <SectionHead id="open-source" kicker={openSource.eyebrow} title={openSource.title} note={note} lede={openSource.lede} />
+    <SectionHead id="open-source" kicker={openSource.eyebrow} title={openSource.title} note={note} lede={openSource.lede} say={openSource.say} />
     <ul class="repos">
       {
         repos.map(repo => {
           const [owner, name] = repo.name.split("/");
           const [lead, ...rest] = repo.prs;
           return (
-            <li class="card repo reveal">
+            <li class="card repo reveal" data-about={openSource.says[repo.name] ?? openSource.says.repo}>
               <a class="repo__name" href={`https://github.com/${repo.name}`} target="_blank" rel="noreferrer">
                 <img src={`https://github.com/${owner}.png?size=64`} alt="" width="28" height="28" loading="lazy" />
                 <span class="mono">
@@ -65,7 +65,7 @@ const count = new Intl.NumberFormat("en-IN");
       }
       {
         packages.map(pkg => (
-          <li class="card repo reveal">
+          <li class="card repo reveal" data-about={openSource.says.npm}>
             <a class="repo__name" href={pkg.url} target="_blank" rel="noreferrer">
               <svg class="npm" width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
                 <rect width="28" height="28" rx="8" fill="#cb3837" />
