@@ -2,7 +2,7 @@
 /**
  * A small agent learning a maze (logic in agent-game.js). Visitors flip walls and
  * it works out the new route. Moves only while visible, starts paused under
- * reduced motion.
+ * reduced motion. AgentErrands.astro has the agent while it is out on the page.
  */
 import {agentGame as copy} from "../data/profile.js";
 import {COLS, GOAL, createGame} from "./agent-game.js";
@@ -16,6 +16,7 @@ const {walls} = createGame();
   data-removed={copy.removed}
   data-learning={copy.learning}
   data-solved={copy.solved}
+  data-away={copy.away}
 >
   <div class="game__board" role="group" aria-label={copy.aria} style={`--cols:${COLS}`}>
     {
@@ -29,7 +30,7 @@ const {walls} = createGame();
         />
       ))
     }
-    <span class="agent" aria-hidden="true"><i></i></span>
+    <span class="agent" aria-hidden="true"><i class="bot"></i></span>
   </div>
   <div class="game__bar">
     <p class="game__stats mono">
@@ -54,6 +55,7 @@ const {walls} = createGame();
     let game = createGame();
     let playing = !matchMedia("(prefers-reduced-motion: reduce)").matches;
     let visible = false;
+    let away = false;
     let timer = 0;
 
     const paint = () => {
@@ -64,18 +66,19 @@ const {walls} = createGame();
         c.style.setProperty("--heat", seen ? `${Math.round(game.value[i] ** 2 * 85)}%` : "0%");
       });
       agent.style.transform = `translate(${(game.at % COLS) * 100}%, ${Math.floor(game.at / COLS) * 100}%)`;
+      agent.classList.toggle("agent--out", away);
       $("[data-run]").textContent = String(game.run);
       $("[data-steps]").textContent = String(game.steps);
-      $("[data-state]").textContent = game.solved ? root.dataset.solved! : root.dataset.learning!;
+      $("[data-state]").textContent = root.dataset[away ? "away" : game.solved ? "solved" : "learning"]!;
     };
     const sync = () => {
       clearInterval(timer);
-      if (playing && visible)
+      if (playing && visible && !away)
         timer = window.setInterval(() => {
           game.step();
           paint();
         }, 130);
-      play.textContent = playing ? "Pause" : "Play";
+      play.textContent = playing && !away ? "Pause" : "Play";
     };
 
     cells.forEach((c, i) =>
@@ -101,7 +104,8 @@ const {walls} = createGame();
     });
     $(".game__board").addEventListener("focusin", e => cells.forEach(c => (c.tabIndex = c === e.target ? 0 : -1)));
     play.addEventListener("click", () => {
-      playing = !playing;
+      playing = away || !playing;
+      if (away) (root as any).call(); // the way in for anyone who can't drag it
       sync();
     });
     $("[data-reset]").addEventListener("click", () => {
@@ -109,10 +113,25 @@ const {walls} = createGame();
       hint.textContent = intro;
       paint();
     });
-    new IntersectionObserver(([e]) => {
-      visible = e.isIntersecting;
+    new IntersectionObserver(list => {
+      visible = list.at(-1)!.isIntersecting; // a slow page delivers several at once
       sync();
     }).observe(root);
+    // for AgentErrands.astro, which adds call(): the agent's cell, moving it to another,
+    // and its comings and goings
+    Object.assign(root, {
+      cell: () => cells[game.at],
+      put(c: HTMLButtonElement) {
+        const i = cells.indexOf(c);
+        if (i >= 0 && !game.walls[i]) game.at = i;
+        paint();
+      },
+      away(out: boolean) {
+        away = out;
+        paint();
+        sync();
+      }
+    });
     paint();
     sync();
   });
@@ -173,24 +192,29 @@ const {walls} = createGame();
     transition: transform 0.12s linear;
     z-index: 1;
   }
-  .agent i {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 12%;
+  .agent .bot {
     width: 64%;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: var(--on-band);
-    box-shadow: 0 0 0 3px var(--band);
+    pointer-events: auto;
+    touch-action: none; /* a finger on it picks it up, not the page */
+    cursor: grab;
   }
-  .agent i::before,
-  .agent i::after {
-    content: "";
-    width: 16%;
-    height: 30%;
-    border-radius: 4px;
-    background: var(--band);
+  /* its empty seat */
+  .agent--out .bot {
+    border: 2px dashed var(--on-band);
+    background: none;
+    box-shadow: none;
+    opacity: 0.7;
+    pointer-events: none;
+  }
+  .agent--out .bot::before,
+  .agent--out .bot::after {
+    content: none;
+  }
+  /* the agent is in someone's hand, and this is where it goes */
+  .game--catch .game__board {
+    border-radius: 10px;
+    outline: 2px dashed var(--on-band);
+    outline-offset: 5px;
   }
   .game__bar {
     display: flex;

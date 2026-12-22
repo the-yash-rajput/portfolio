@@ -42,7 +42,8 @@ export const socials = [
 
 export const hero = {
   eyebrow: `${person.role} · ${person.location}`,
-  headline: ["I design systems", "that survive production."],
+  /** The maze agent stands in for the letter in brackets (src/components/AgentErrands.astro). */
+  headline: ["I design systems", "that surv[i]ve production."],
   lede: "Senior engineer at Turtlemint. Four years of designing systems that hold — event-driven microservices, a reconciliation engine, browser automation, and now the agent platform other teams build on.",
   status: "Open to AI engineering roles"
 };
@@ -137,9 +138,40 @@ export const agentGame = {
   hint: "This agent starts out knowing nothing about its maze. Tap a cell to add or remove a wall and watch it find a new way.",
   learning: "learning",
   solved: "shortest path found",
+  away: "empty",
   added: "Wall added. It has to find that out for itself.",
   removed: "Wall removed. It will get curious about the gap.",
   blocked: "Can't change that one. The agent needs a free cell and a way to the goal."
+};
+
+/** What the agent says and does outside its maze (src/components/AgentErrands.astro). */
+export const agentErrands = {
+  label: "Send the agent on an errand, or pick it up and throw it.",
+  // to: the section it runs to. say: what it says when it gets there
+  links: [
+    {label: "Show me a result", to: "impact", say: "This much, every year."},
+    {
+      label: "Find the open source work",
+      to: "open-source",
+      say: "Here. These all got merged."
+    },
+    {
+      label: "How do I reach Yash?",
+      to: "contact",
+      say: "Press this. I'm not allowed to."
+    }
+  ],
+  lights: {off: "Turn the lights off", on: "Turn the lights on"},
+  says: {
+    ask: "Drag me onto the game board.",
+    alone: "OK, I'll hop on myself.",
+    going: "On it.",
+    night: "Better for the eyes.",
+    day: "Good morning.",
+    held: "Hey.",
+    thrown: "Wheee",
+    ouch: "Ow."
+  }
 };
 
 /** Impact ledger — value, what it was, where. */

@@ -1,0 +1,224 @@
+/**
+ * How the agent gets about once it is out of its maze, no DOM. The page is a list
+ * of ledges ({x1, x2, y} in page pixels, plus a scale if it is not its own size there),
+ * the agent a ball with its feet at x, y.
+ */
+export const R = 18;
+/** As near as it gets to the sides, so the finger-sized area around it stays on the page. */
+export const SIDE = R + 12;
+const GRAVITY = 1900;
+const FASTEST = 1700;
+const MOST_LEAPS = 5;
+const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
+
+/** Where to stand on a ledge to be closest to x, and how big. On a thin one, the middle. */
+export const stand = (ledge, x) => {
+  const pad = Math.min(R, (ledge.x2 - ledge.x1) / 2);
+  const at = clamp(x, ledge.x1 + pad, ledge.x2 - pad);
+  return {x: at, y: ledge.y, scale: ledge.scale ?? 1, ledge};
+};
+
+/** The closest place to stand to a point, or undefined if none is within `reach`. */
+export const nearest = (ledges, x, y, reach = Infinity) => {
+  let best;
+  for (const ledge of ledges) {
+    const spot = stand(ledge, x);
+    const far = Math.abs(spot.y - y) + Math.abs(spot.x - x) / 2;
+    if (far < reach) [reach, best] = [far, spot];
+  }
+  return best;
+};
+
+/** Whether y is in front of someone who sees `height` of the page from `top`, less a menu. */
+export const inView = (y, top, height, menu) =>
+  y > top + menu && y < top + height * 0.8;
+
+/**
+ * Where to stand to be in front of them, undefined if there is nowhere. Not in front of
+ * the `lines` of text ({x1, x2, y}, y at the feet of the words).
+ */
+export const keepUp = (ledges, lines, {x, y}, top, height, menu) => {
+  // well ahead of them, so it isn't off again at once
+  const ideal = top + height * (y < top + height / 2 ? 0.62 : 0.4);
+  const near = lines.filter(l => l.y > top && l.y < top + height);
+  let best;
+  let least = Infinity;
+  for (const ledge of ledges) {
+    if (ledge.y <= top + menu || ledge.y >= top + height * 0.7) continue;
+    for (const aim of [x, ledge.x1, (ledge.x1 + ledge.x2) / 2, ledge.x2]) {
+      const to = stand(ledge, aim);
+      const far = Math.abs(to.y - ideal) + Math.abs(to.x - x) / 2;
+      const hides = l =>
+        l.x1 < to.x + R && l.x2 > to.x - R && l.y < to.y && l.y > to.y - 2 * R;
+      if (far < least && !near.some(hides)) [least, best] = [far, to];
+    }
+  }
+  return best;
+};
+
+/** Stops on the way from one place to another, zigzagging, always getting closer. */
+export function route(ledges, from, to, stride = 850) {
+  const dy = to.y - from.y;
+  const n = clamp(Math.ceil(Math.abs(dy) / stride), 1, MOST_LEAPS);
+  const way = [];
+  for (let i = 1; i < n; i++) {
+    const x = from.x + ((to.x - from.x) * i) / n + (i % 2 ? 90 : -90);
+    // within half a leap of the ideal spot, so it can never turn back
+    const stop = nearest(
+      ledges,
+      x,
+      from.y + (dy * i) / n,
+      Math.abs(dy) / n / 2
+    );
+    if (stop) way.push(stop);
+  }
+  return [...way, to];
+}
+
+export function createWalker() {
+  const w = {
+    x: 0,
+    y: 0,
+    vx: 0,
+    vy: 0,
+    turn: 0,
+    squash: 0,
+    scale: 1,
+    mode: "stand", // or hop, held, fly
+    rest: 1, // seconds until it fidgets
+    ledge: null, // the one it stands on
+    ledges: [],
+    width: 0,
+    onland: () => {} // called with the speed of every landing
+  };
+  let path = [];
+  let hop = null;
+  let spring = 0;
+  let fall = 0; // pixels a second, up or down
+
+  const land = (ledge, speed) => {
+    w.ledge = ledge;
+    spring = -Math.min(speed / 60, 9);
+    w.turn = ((((w.turn + 180) % 360) + 360) % 360) - 180;
+    w.onland(speed);
+  };
+
+  const next = () => {
+    const to = path.shift();
+    w.mode = to ? "hop" : "stand";
+    w.rest = 1.6 + Math.random() * 2.4;
+    if (!to) return (hop = null);
+    const dx = Math.abs(to.x - w.x);
+    const dy = Math.abs(to.y - w.y);
+    hop = {
+      from: {x: w.x, y: w.y, scale: w.scale},
+      t: 0,
+      wait: 0.05,
+      time: 0.26 + Math.hypot(dx, dy) / 3900,
+      // over a quarter of the drop, so a leap down still starts with a jump up
+      lift: 26 + dx * 0.1 + dy * 0.34,
+      scale: 1,
+      ...to
+    };
+  };
+
+  /**
+   * Hop from stop to stop ({x, y, ledge} plus any of wait, time, lift, scale, then).
+   * A leap already in the air is finished first, without its `then`.
+   */
+  w.go = stops => {
+    path = [...stops];
+    if (w.mode === "hop") hop.then = null;
+    else next();
+  };
+
+  w.hold = () => {
+    path = [];
+    hop = null;
+    w.vx = w.vy = 0;
+    w.mode = "held";
+  };
+  /** While held. How fast the hand moves is how fast it gets thrown. */
+  w.carry = (x, y, dt) => {
+    w.vx += ((x - w.x) / dt - w.vx) * 0.35;
+    w.vy += ((y - w.y) / dt - w.vy) * 0.35;
+    w.x = x;
+    w.y = y;
+    w.turn = clamp(w.vx * 0.02, -28, 28);
+  };
+  /** Let go. Returns the speed it leaves the hand with. */
+  w.drop = () => {
+    w.mode = "fly";
+    w.vx = clamp(w.vx, -FASTEST, FASTEST);
+    w.vy = clamp(w.vy, -FASTEST, FASTEST);
+    return Math.hypot(w.vx, w.vy);
+  };
+
+  const leap = dt => {
+    if ((hop.wait -= dt) > 0) return;
+    const t = (hop.t = Math.min(hop.t + dt / hop.time, 1));
+    const mix = k => hop.from[k] + (hop[k] - hop.from[k]) * t;
+    w.x = mix("x");
+    w.y = mix("y") - 4 * hop.lift * t * (1 - t);
+    w.scale = mix("scale");
+    if (t < 1) return;
+    land(hop.ledge, (hop.lift * 4) / hop.time);
+    hop.then?.(); // may call go(), which only swaps the path while mode is "hop"
+    next();
+  };
+
+  const fly = dt => {
+    const y0 = w.y;
+    w.vy = Math.min(w.vy + GRAVITY * dt, FASTEST);
+    w.x += w.vx * dt;
+    w.y += w.vy * dt;
+    w.turn += w.vx * dt * 0.5;
+    if (w.x < SIDE || w.x > w.width - SIDE) {
+      w.x = clamp(w.x, SIDE, w.width - SIDE);
+      w.vx *= -0.6;
+    }
+    if (w.y < 2 * R && w.vy < 0) {
+      w.y = 2 * R;
+      w.vy *= -0.4;
+    }
+    if (w.vy <= 0) return;
+    // the first edge it fell past in this frame
+    let hit;
+    for (const l of w.ledges)
+      if (l.y >= y0 - 1 && l.y <= w.y && w.x > l.x1 - 4 && w.x < l.x2 + 4)
+        if (!hit || l.y < hit.y) hit = l;
+    if (!hit) return;
+    const speed = w.vy;
+    w.y = hit.y;
+    if (speed > 620) {
+      w.vy *= -0.38;
+      w.vx *= 0.6;
+    } else {
+      w.x = stand(hit, w.x).x;
+      next();
+    }
+    land(hit, speed);
+  };
+
+  w.step = dt => {
+    const y0 = w.y;
+    // squash and stretch: a damped spring, crouched before a leap and long in the air
+    const pose = hop?.wait > 0 ? -0.28 : Math.min(fall / 11000, 0.17);
+    spring += ((pose - w.squash) * 420 - spring * 17) * dt;
+    w.squash = clamp(w.squash + spring * dt, -0.45, 0.45);
+    if (w.mode === "hop" || w.mode === "stand") w.turn *= Math.exp(-dt * 14);
+    else w.scale += (1 - w.scale) * Math.min(dt * 12, 1); // full size in the hand
+    if (w.mode === "hop") leap(dt);
+    else if (w.mode === "fly") fly(dt);
+    else if (w.mode === "stand" && (w.rest -= dt) < 0) {
+      // fidget: a small hop to the next letter, or along the edge
+      const x =
+        w.x + (Math.random() < 0.5 ? -1 : 1) * (16 + Math.random() * 40);
+      const to = nearest(w.ledges, x, w.y, 40);
+      if (to) w.go([{...to, lift: 11, time: 0.24, wait: 0}]);
+    }
+    fall = w.mode === "held" ? 0 : Math.abs(w.y - y0) / dt;
+  };
+
+  return w;
+}

@@ -1,14 +1,18 @@
 ---
 import ParticlePortrait from "../components/ParticlePortrait.astro";
 import {agentGraph, hero, person} from "../data/profile.js";
+// a word with a letter in brackets is split around that letter
+const lines = hero.headline.map(line => line.split(/(\S*)\[(.)\](\S*)/));
 ---
 
 <section class="hero" id="top">
   <div class="hero__inner wrap">
     <div class="hero__card">
       <p class="hero__eyebrow">{hero.eyebrow}</p>
-      <h1 class="hero__title display">
-        {hero.headline.map(line => <span>{line}</span>)}
+      <h1 class="hero__title display" aria-label={hero.headline.join(" ").replace(/[[\]]/g, "")}>
+        {lines.map(([text, before, letter, after, rest]) => (
+          <span>{text}{letter && <span class="hero__word">{before}<i>{letter}</i>{after}</span>}{rest}</span>
+        ))}
       </h1>
       <p class="hero__lede">{hero.lede}</p>
       <div class="hero__actions">
@@ -58,10 +62,39 @@ import {agentGraph, hero, person} from "../data/profile.js";
     margin-bottom: 18px;
   }
   .hero__title {
-    font-size: clamp(42px, 5.4vw, 68px);
+    font-size: clamp(min(42px, 12.1vw), 5.4vw, 68px); /* the vw keeps the last word whole at 320px */
   }
-  .hero__title span {
+  .hero__title > span {
     display: block;
+  }
+  /* The maze agent lands on one letter of the headline and stands in for it. The rest of
+     the line moves over to let it in, and the letter springs back up when it leaves */
+  .hero__word {
+    white-space: nowrap;
+  }
+  .hero__word i {
+    display: inline-block;
+    font-style: normal;
+    transform-origin: 50% 83%; /* the line it stands on */
+  }
+  .hero__title > span,
+  .hero__word i {
+    transition: 0.3s cubic-bezier(0.3, 1.6, 0.6, 1);
+    transition-property: scale, margin-right;
+  }
+  @media screen {
+    .hero__title > .taken {
+      margin-right: calc(-1 * var(--room)); /* so that it wraps where it did before */
+    }
+    .taken .hero__word i {
+      margin-right: var(--room);
+      scale: 1 0;
+    }
+    .hero__title > .taken,
+    .taken .hero__word i {
+      transition-duration: 0.08s;
+      transition-timing-function: linear;
+    }
   }
   .hero__lede {
     margin-top: 20px;

@@ -245,6 +245,28 @@ a:hover {
   color: var(--on-accent);
 }
 
+/* the maze agent's face, in the maze and out of it. --ex and --ey move the eyes */
+.bot {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--on-band);
+  box-shadow: 0 0 0 3px var(--band);
+}
+
+.bot::before,
+.bot::after {
+  content: "";
+  width: 16%;
+  height: 30%;
+  border-radius: 4px;
+  background: var(--band);
+  transform: translate(var(--ex, 0), var(--ey, 0));
+}
+
 /* ---------- motion: one reveal, CSS only, visible without it ---------- */
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
