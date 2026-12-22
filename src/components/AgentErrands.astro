@@ -1,11 +1,12 @@
 ---
 /**
- * The maze agent outside its maze. It drops into the headline, where it stands in for a
- * letter, keeps the visitor company on the way down and says a few words about what it
- * lands on (data-about, from the `say` in profile.js). At its maze (AgentGame.astro) it
- * asks to be put in, soon hops in by itself, and plays there until that is scrolled away. It also runs errands
- * and can be picked up and thrown. How it moves is in agent-walk.js. Under reduced motion
- * and without JS it stays in the maze and the errands are links.
+ * The maze agent outside its maze. It starts as the dot of the logo and jumps into the
+ * headline, where it stands in for a letter, keeps the visitor company on the way down and
+ * says a few words about what it lands on (data-about, from the `say` in profile.js). At
+ * its maze (AgentGame.astro) it asks to be put in, soon hops in by itself, and plays there
+ * until that is scrolled away. It also runs errands and can be picked up and thrown. How it
+ * moves is in agent-walk.js. Under reduced motion and without JS it stays in the maze and
+ * the errands are links.
  */
 import {agentErrands as copy} from "../data/profile.js";
 ---
@@ -34,6 +35,7 @@ import {agentErrands as copy} from "../data/profile.js";
   const letter = $(".hero__word i"); // the one it stands in for, marked in profile.js
   const row = letter?.closest<HTMLElement>(".hero__title > span");
   const foot = $(".footer");
+  const dot = $(".nav__brand span"); // of the logo, where it comes from
   const moon = $("[data-theme-toggle]");
   const body = $(".walker");
   const face = $(".walker .bot");
@@ -583,6 +585,24 @@ import {agentErrands as copy} from "../data/profile.js";
 
   /* ---------- dropping in ---------- */
 
+  /** It comes out where the dot of the logo is and turns from that into a ball. The dot grows back. */
+  const hatch = () => {
+    const css = getComputedStyle(dot);
+    ink.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
+    const m = ink.measureText(".");
+    const box = dot.getBoundingClientRect();
+    const x = box.left + (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2;
+    const ground = (box.top + box.bottom + m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2;
+    const from = {x, y: ground + scrollY, scale: m.actualBoundingBoxAscent / 2 / R};
+    leave(from);
+    const {color} = css;
+    const flat = `0 0 0 0 ${color}`; // no outline yet
+    const {backgroundColor, boxShadow} = getComputedStyle(face);
+    face.animate({backgroundColor: [color, color, backgroundColor], borderRadius: ["8%", "50%", "50%"], boxShadow: [flat, flat, boxShadow]}, 600);
+    for (const pseudoElement of ["::before", "::after"]) face.animate({opacity: [0, 0, 1]}, {duration: 500, pseudoElement});
+    dot.animate({scale: [0, 0, 1], offset: [0, 0.85, 1], easing: "cubic-bezier(0.3, 1.6, 0.6, 1)"}, 3000);
+    return from;
+  };
   /** Into the headline, or wherever the visitor already is. */
   const start = () => {
     // from now on it leaves its maze when most of that has been scrolled away
@@ -596,12 +616,17 @@ import {agentErrands as copy} from "../data/profile.js";
     );
     watch.observe(board);
     if (out) return;
-    leave({x: innerWidth / 3, y: scrollY, scale: 1});
+    const from = hatch();
     if (!onPage(seat.y)) return;
-    w.x = Math.max(seat.x1 - (seat.y - scrollY) / 2, SIDE); // from the left
-    const spot = {...stand(seat, 0), wait: 0};
-    // and once more, off the letter, which springs up and is squashed again
-    w.go([{...spot, up: 0}, {...spot, up: 2.4 * R * spot.scale}]);
+    const spot = stand(seat, 0);
+    const edge = w.ledges.find((l: any) => (l.el as any)?.matches(".hero__card"));
+    w.go([
+      {...from, x: from.x + 4, scale: from.scale * 2, wait: 0.35, up: 10},
+      {...stand(edge, from.x + (spot.x - from.x) * 0.45), scale: spot.scale * 0.7, wait: 0.1, up: 24},
+      {...spot, wait: 0, up: 24},
+      // and once more, off the letter, which springs up and is squashed again
+      {...spot, wait: 0, up: 2.4 * R * spot.scale}
+    ]);
   };
   if (!still) {
     maze.away(true);
