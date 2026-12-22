@@ -123,7 +123,8 @@ const {walls} = createGame();
       cell: () => cells[game.at],
       put(c: HTMLButtonElement) {
         const i = cells.indexOf(c);
-        if (i >= 0 && !game.walls[i]) game.at = i;
+        // not into a wall, nor where walls shut it in
+        if (i >= 0 && !game.walls[i] && game.distance(i) < Infinity) game.at = i;
         paint();
       },
       away(out: boolean) {

@@ -3,7 +3,7 @@
  * The maze agent outside its maze. It drops into the headline, where it stands in for a
  * letter, keeps the visitor company on the way down and says a few words about what it
  * lands on (data-about, from the `say` in profile.js). At its maze (AgentGame.astro) it
- * asks to be put in, and plays there until that is scrolled away. It also runs errands
+ * asks to be put in, soon hops in by itself, and plays there until that is scrolled away. It also runs errands
  * and can be picked up and thrown. How it moves is in agent-walk.js. Under reduced motion
  * and without JS it stays in the maze and the errands are links.
  */
@@ -57,12 +57,13 @@ import {agentErrands as copy} from "../data/profile.js";
   let follow = false; // the page scrolls along, until the visitor scrolls themselves
   let camera = 0;
   let stay = 0; // seconds it stays put, as long as it can be seen
-  let patience = 0; // seconds until it stops asking and climbs into the maze itself
+  let patience = 0; // seconds until it stops waiting and climbs into the maze itself
   let hush = 0; // seconds until it stops talking
   let told: any = null; // the block it explained last, or the ledge where there was no room to
   let free: any = null; // the place for its words then, clear of the page's own
   let share = 0; // how much of its maze is on screen
   let hand = {x: 0, y: 0, mouse: false}; // the pointer, on screen
+  let calm = 0; // seconds since that moved
   let grip = {x: 0, y: 0, up: 0, time: 0}; // from the hand to its feet
   let thrown = false; // by a hand, and not by a fast scroll
   let raf = 0;
@@ -153,9 +154,8 @@ import {agentErrands as copy} from "../data/profile.js";
 
   /* ---------- in and out of the maze ---------- */
 
-  /** Its feet when it is in the maze, where it is smaller on small screens. */
-  const door = () => {
-    const c = maze.cell();
+  /** Its feet when it is in a cell of the maze, where it is smaller on small screens. */
+  const door = (c = maze.cell()) => {
     const p = at(c);
     return {x: p.x + c.offsetWidth / 2, y: p.y + c.offsetWidth * 0.82, scale: (c.offsetWidth * 0.64) / (2 * R)};
   };
@@ -199,11 +199,17 @@ import {agentErrands as copy} from "../data/profile.js";
   const climbIn = (line = "") => {
     if (still || !out) return enter();
     wake();
-    if (line) speak(line, 1.6);
-    else hush = 0;
+    hush = 0;
+    if (line) {
+      speak(line, 1.6);
+      // down into the closest free cell in view, as if someone had put it there
+      const far = (c: any) => Math.abs(door(c).x - w.x) + Math.abs(door(c).y - w.y) / 2;
+      const free = [...maze.querySelectorAll('.cell[aria-pressed="false"]:not(.goal)')].filter(c => seen(door(c)));
+      free.sort((a, b) => far(a) - far(b)).some(c => (maze.put(c), maze.cell() === c));
+    }
     // but not if nobody asked it to and they have scrolled on by the time it gets there
     const then = () => (line && share < 0.35) || enter();
-    w.go([{...door(), wait: line ? 1.2 : 0.05, up: 40, then}]);
+    w.go([{...door(), wait: line ? 1.2 : 0.05, up: 40, most: roof(), loose: !!line, then}]);
   };
   maze.call = () => climbIn();
 
@@ -211,15 +217,16 @@ import {agentErrands as copy} from "../data/profile.js";
 
   /** However far the page went, it comes back into view over the edge it went out of. */
   const back = () => (w.y = clamp(w.y, scrollY, scrollY + innerHeight + 2 * R));
+  /** How high it can jump without leaving the view. */
+  const roof = () => Math.max(w.y - 2 * R - nav - scrollY, 0);
   const hop = (to: any) => {
-    patience = 10;
+    patience = 3;
     stay = hush = 0; // whatever it was saying was about where it was
     const last = {...to, then: () => to.ledge.el === board || explain(to)}; // there it asks instead
     // from a ledge it jumps, off anything else it bounces on, and from out of view it falls in
     const gone = w.y !== back();
     const start = !gone && w.ledge ? {} : {wait: 0, up: gone ? 0 : 40};
-    const most = Math.max(w.y - 2 * R - nav - scrollY, 0); // not out of view over the top
-    w.go([{...last, ...start, most, loose: true}]);
+    w.go([{...last, ...start, most: roof(), loose: true}]);
   };
   /** To the side it was going last, but back from those of the page, with less to stand on. */
   const onward = () => (w.x < w.width * 0.3 ? 1 : w.x > w.width * 0.7 ? -1 : Math.sign(w.vx) || 1);
@@ -278,6 +285,7 @@ import {agentErrands as copy} from "../data/profile.js";
   /** Stays in view as the page scrolls. At its maze it stops and asks to be put in. */
   const tagAlong = (dt: number) => {
     stay -= dt;
+    patience = settled() ? patience - dt : 3;
     thrown = false;
     if (still) return stay < 0 ? enter() : explain();
     // it leaves in good time, but not from the landing page before anyone has scrolled
@@ -294,20 +302,24 @@ import {agentErrands as copy} from "../data/profile.js";
     // Where it goes whenever that is in view: the headline, but not off and back at every
     // nudge, and its maze
     const {x1, x2, y} = porch(0).ledge;
+    const tall = board.offsetHeight;
+    const half = Math.min(y + tall, scrollY + innerHeight) - Math.max(y, scrollY + nav) > tall / 2;
     let home: any;
     if (inView(seat.y, scrollY, innerHeight, on === seat ? menu : menu + 80)) home = stand(seat, 0);
-    else if (y > scrollY + nav + 2 * R && y < scrollY + innerHeight * 0.64) home = porch(x1 + (x2 - x1) * 0.2);
+    else if (y > scrollY + nav + 2 * R && y < scrollY + innerHeight * (half ? 0.78 : 0.64)) home = porch(x1 + (x2 - x1) * 0.2);
     if (home && on !== home.ledge && (!fine || stay < 0)) {
       told = null;
       return hop(home);
     }
     if (home && on?.el === board) {
       if (hush < Infinity) speak(says.ask, Infinity);
-      if ((patience -= dt) < 0) climbIn(says.alone);
+      if (patience < 0) climbIn(says.alone);
       return;
     }
     if (fine) {
       explain();
+      // it can't stand on its maze, but they can see enough of that
+      if (half && patience < 0 && stay < 0 && bubble.hidden) return climbIn(says.alone);
       // the page ends here, so once it has nothing left to say it goes and says goodbye
       const end = scrollY + innerHeight > root.scrollHeight - R;
       const last = w.ledges.find((l: any) => l.el === foot);
@@ -438,6 +450,7 @@ import {agentErrands as copy} from "../data/profile.js";
   /* ---------- picking it up ---------- */
 
   const point = (e: PointerEvent) => {
+    if (e.clientX !== hand.x || e.clientY !== hand.y) calm = 0;
     hand = {x: e.clientX, y: e.clientY, mouse: e.pointerType === "mouse"};
     wake();
   };
@@ -447,6 +460,7 @@ import {agentErrands as copy} from "../data/profile.js";
     leave();
     follow = false;
     told = null;
+    patience = 3;
     point(e);
     grip = {x: w.x - hand.x, y: w.y - scrollY - hand.y, up: 0, time: 0};
     w.hold();
@@ -502,6 +516,7 @@ import {agentErrands as copy} from "../data/profile.js";
     const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
     if (dt <= 0) return;
+    calm += dt;
     const moved = scrollY - scrolled;
     scrolled = scrollY;
     const speed = clamp(moved / dt, -5000, 5000); // a jump is over at once
@@ -516,8 +531,11 @@ import {agentErrands as copy} from "../data/profile.js";
       const y = hand.y + scrollY + grip.y - grip.up;
       w.carry(clamp(hand.x + grip.x, SIDE, w.width - SIDE), Math.max(y, 2 * R), dt);
     } else if (w.mode === "stand") {
-      // a hand is near, so it holds still
-      if (hand.mouse && Math.hypot(dx, dy) < 110) [w.rest, patience] = [0.8, Math.max(patience, 3)];
+      // a hand is near, so it holds still, and waits for it as long as that moves
+      if (hand.mouse && Math.hypot(dx, dy) < 110) {
+        w.rest = 0.8;
+        if (calm < 0.3) patience = 3;
+      }
       if (still || w.ledge === seat || (free && !bubble.hidden)) w.rest = 1;
       if (!follow) tagAlong(dt);
     }
